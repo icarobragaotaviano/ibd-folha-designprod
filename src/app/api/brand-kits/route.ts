@@ -7,6 +7,7 @@ import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 import { getSessionUser } from '@/lib/auth/session'
 import { anonKeyHash, readAnonToken, newAnonToken, setAnonCookie } from '@/lib/auth/anon'
 import { withLogging } from '@/lib/observability'
+import { isSharedWorkspace } from '@/lib/workspace-mode'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -75,6 +76,26 @@ function validateKit(body: Record<string, unknown>): {
 
 async function __canvix_get(req: NextRequest) {
   try {
+    if (isSharedWorkspace()) {
+      const kits = await db.brandKitRecord.findMany({
+        where: { ownerId: null },
+        orderBy: { updatedAt: 'desc' },
+        take: MAX_KITS,
+      })
+      return NextResponse.json({
+        kits: kits.map((k) => ({
+          id: k.id,
+          name: k.name,
+          colors: k.colors,
+          palettes: k.palettes,
+          headingFont: k.headingFont,
+          bodyFont: k.bodyFont,
+          logos: k.logos,
+          updatedAt: k.updatedAt,
+        })),
+      })
+    }
+
     const user = await getSessionUser(req)
     let anonKey: string | null = null
     if (!user) {
@@ -113,12 +134,15 @@ async function __canvix_post(req: NextRequest) {
     const kit = validateKit(body)
     if ('error' in kit) return NextResponse.json({ error: kit.error }, { status: 400 })
 
-    const user = await getSessionUser(req)
-    const token = readAnonToken(req) ?? newAnonToken()
-    const ownerId = user?.id ?? null
-    const anonKey = user ? null : anonKeyHash(token)
+    const shared = isSharedWorkspace()
+    const user = shared ? null : await getSessionUser(req)
+    const token = shared ? null : (readAnonToken(req) ?? newAnonToken())
+    const ownerId = shared ? null : (user?.id ?? null)
+    const anonKey = shared || user || !token ? null : anonKeyHash(token)
 
-    const count = await db.brandKitRecord.count({ where: user ? { ownerId: user.id } : { anonKey } })
+    const count = await db.brandKitRecord.count({
+      where: shared ? { ownerId: null } : user ? { ownerId: user.id } : { anonKey },
+    })
     if (count >= MAX_KITS) {
       return NextResponse.json({ error: `Brand kit limit reached (${MAX_KITS}).` }, { status: 413 })
     }
@@ -137,7 +161,7 @@ async function __canvix_post(req: NextRequest) {
       select: { id: true, name: true },
     })
     const res = NextResponse.json({ id: created.id, name: created.name }, { status: 201 })
-    if (!user) setAnonCookie(res, token)
+    if (!shared && !user && token) setAnonCookie(res, token)
     return res
   } catch (error) {
     return dbErrorResponse(error, 'POST /api/brand-kits')
@@ -155,11 +179,16 @@ async function __canvix_put(req: NextRequest) {
     const kit = validateKit(body)
     if ('error' in kit) return NextResponse.json({ error: kit.error }, { status: 400 })
 
-    const user = await getSessionUser(req)
-    const token = readAnonToken(req)
-    const anonKey = user ? null : token ? anonKeyHash(token) : null
+    const shared = isSharedWorkspace()
+    const user = shared ? null : await getSessionUser(req)
+    const token = shared ? null : readAnonToken(req)
+    const anonKey = shared || user ? null : token ? anonKeyHash(token) : null
     const updated = await db.brandKitRecord.updateMany({
-      where: user ? { id, ownerId: user.id } : { id, anonKey: anonKey ?? '__none__' },
+      where: shared
+        ? { id, ownerId: null }
+        : user
+          ? { id, ownerId: user.id }
+          : { id, anonKey: anonKey ?? '__none__' },
       data: {
         name: kit.name,
         colors: kit.colors as never,
@@ -181,11 +210,16 @@ async function __canvix_delete(req: NextRequest) {
   try {
     const id = req.nextUrl.searchParams.get('id') ?? ''
     if (!id) return NextResponse.json({ error: 'Missing id.' }, { status: 400 })
-    const user = await getSessionUser(req)
-    const token = readAnonToken(req)
-    const anonKey = user ? null : token ? anonKeyHash(token) : null
+    const shared = isSharedWorkspace()
+    const user = shared ? null : await getSessionUser(req)
+    const token = shared ? null : readAnonToken(req)
+    const anonKey = shared || user ? null : token ? anonKeyHash(token) : null
     const removed = await db.brandKitRecord.deleteMany({
-      where: user ? { id, ownerId: user.id } : { id, anonKey: anonKey ?? '__none__' },
+      where: shared
+        ? { id, ownerId: null }
+        : user
+          ? { id, ownerId: user.id }
+          : { id, anonKey: anonKey ?? '__none__' },
     })
     if (!removed.count) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
     return NextResponse.json({ ok: true })

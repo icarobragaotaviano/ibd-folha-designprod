@@ -2,10 +2,15 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Download, Loader2, FileImage, FileType2, FileCode2, Film, ImagePlay, Presentation, Printer } from 'lucide-react'
+import { Download, Loader2, FileImage, FileType2, FileCode2, Film, ImagePlay, Presentation, Printer, HardDriveUpload, FileJson } from 'lucide-react'
 import { useEditorStore } from '@/store/editor-store'
 import { captureStage, canvasBridge } from './canvas/canvas-bridge'
 import { exportDesignToSVGs, downloadSVG } from '@/lib/svg-export'
+import {
+  buildDesignBackupBlob,
+  fetchDriveStatus,
+  uploadBlobToDrive,
+} from '@/lib/drive/browser-upload'
 import { collectPluginElements, primePluginRenders } from '@/lib/plugins/renderer-cache'
 import {
   chooseVideoExportEngine,
@@ -106,8 +111,21 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [transparentBg, setTransparentBg] = useState(false)
   const [qualityPreset, setQualityPreset] = useState<'low' | 'medium' | 'high'>('high')
   const [busy, setBusy] = useState(false)
+  const [driveBusy, setDriveBusy] = useState(false)
+  const [driveConfigured, setDriveConfigured] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
   const [progressLabel, setProgressLabel] = useState('')
+
+  useEffect(() => {
+    if (!open) return
+    let live = true
+    void fetchDriveStatus().then((s) => {
+      if (live) setDriveConfigured(s.configured)
+    })
+    return () => {
+      live = false
+    }
+  }, [open])
   // v0.15 (R5): GIF options — size cap, frame rate, dithering, and
   // the page range ("a social-loop GIF from any page range")
   const [gifSize, setGifSize] = useState<number>(720)
@@ -406,6 +424,220 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     }
   }
 
+  const supportsDriveUpload =
+    format === 'pdf' ||
+    format === 'pdf-imposed' ||
+    format === 'svg' ||
+    format === 'png' ||
+    format === 'jpg' ||
+    format === 'webp'
+
+  const runSaveToDrive = async (asBackupJson = false) => {
+    if (!driveConfigured) return
+    setDriveBusy(true)
+    setProgress(null)
+    try {
+      if (asBackupJson) {
+        const spec = useEditorStore.getState().printSpec
+        const blob = buildDesignBackupBlob({
+          name,
+          width: canvasBridge.pageWidth || 1080,
+          height: canvasBridge.pageHeight || 1080,
+          pages,
+          printSpec: spec,
+        })
+        const uploaded = await uploadBlobToDrive({
+          blob,
+          filename: `${base}.designprod.json`,
+          category: 'backup',
+          onProgress: (pct) => {
+            setProgress(pct)
+            setProgressLabel('Salvando backup editável no Drive…')
+          },
+        })
+        toast({
+          title: 'Backup salvo no Google Drive',
+          description: (
+            <span>
+              {uploaded.name} ·{' '}
+              <a href={uploaded.webViewLink} target="_blank" rel="noreferrer" className="underline text-[#68a8e8]">
+                Abrir no Drive
+              </a>
+            </span>
+          ),
+        })
+        onOpenChange(false)
+        return
+      }
+
+      if (format === 'pdf') {
+        const pagesToExport = allPages ? pages : [pages[currentPage]]
+        await primePluginRenders(collectPluginElements(pagesToExport), 'export')
+        const { inlineMediaImages } = await import('@/lib/svg-export')
+        const inlined = await inlineMediaImages(pagesToExport)
+        const { exportDesignToPdf } = await import('@/lib/pdf-export')
+        const result = await exportDesignToPdf({
+          designWidth: canvasBridge.pageWidth || 1080,
+          designHeight: canvasBridge.pageHeight || 1080,
+          pages: inlined,
+          pixelScale: scale,
+          title: name,
+          onProgress: (ratio, label) => {
+            setProgress(Math.round(ratio * 70))
+            setProgressLabel(label)
+          },
+        })
+        const uploaded = await uploadBlobToDrive({
+          blob: result.blob,
+          filename: `${base}.pdf`,
+          category: 'export',
+          onProgress: (pct) => {
+            setProgress(70 + Math.round(pct * 0.3))
+            setProgressLabel('Enviando PDF ao Google Drive…')
+          },
+        })
+        toast({
+          title: 'PDF salvo no Google Drive',
+          description: (
+            <span>
+              {uploaded.name} ·{' '}
+              <a href={uploaded.webViewLink} target="_blank" rel="noreferrer" className="underline text-[#68a8e8]">
+                Abrir no Drive
+              </a>
+            </span>
+          ),
+        })
+        onOpenChange(false)
+        return
+      }
+
+      if (format === 'pdf-imposed') {
+        const pagesToExport = allPages ? pages : [pages[currentPage]]
+        await primePluginRenders(collectPluginElements(pagesToExport), 'export')
+        const { inlineMediaImages } = await import('@/lib/svg-export')
+        const inlined = await inlineMediaImages(pagesToExport)
+        const { computePrintImposition } = await import('@/lib/imposition')
+        const { exportImposedPdf } = await import('@/lib/imposition/imposed-pdf')
+        const spec = useEditorStore.getState().printSpec
+        const imposition = computePrintImposition(spec)
+        const result = await exportImposedPdf({
+          designWidth: canvasBridge.pageWidth || 1080,
+          designHeight: canvasBridge.pageHeight || 1080,
+          pages: inlined,
+          spec,
+          imposition,
+          pixelScale: scale,
+          title: name,
+          onProgress: (ratio, label) => {
+            setProgress(Math.round(ratio * 70))
+            setProgressLabel(label)
+          },
+        })
+        const uploaded = await uploadBlobToDrive({
+          blob: result.blob,
+          filename: `${base}-imposto-${result.itemsPerSheet}up.pdf`,
+          category: 'imposed-pdf',
+          onProgress: (pct) => {
+            setProgress(70 + Math.round(pct * 0.3))
+            setProgressLabel('Enviando PDF Imposto ao Google Drive…')
+          },
+        })
+        toast({
+          title: 'PDF Imposto salvo no Google Drive',
+          description: (
+            <span>
+              {uploaded.name} ·{' '}
+              <a href={uploaded.webViewLink} target="_blank" rel="noreferrer" className="underline text-[#68a8e8]">
+                Abrir no Drive
+              </a>
+            </span>
+          ),
+        })
+        onOpenChange(false)
+        return
+      }
+
+      if (format === 'svg') {
+        const pagesToExport = allPages ? pages : [pages[currentPage]]
+        await primePluginRenders(collectPluginElements(pagesToExport), 'export')
+        const { inlineMediaImages } = await import('@/lib/svg-export')
+        const inlined = await inlineMediaImages(pagesToExport)
+        const svgs = exportDesignToSVGs(inlined, canvasBridge.pageWidth, canvasBridge.pageHeight)
+        let lastUploaded: { name: string; webViewLink: string } | null = null
+        for (let k = 0; k < svgs.length; k++) {
+          const suffix = svgs.length > 1 ? `-page-${(allPages ? 0 : currentPage) + k + 1}` : ''
+          lastUploaded = await uploadBlobToDrive({
+            blob: new Blob([svgs[k]], { type: 'image/svg+xml' }),
+            filename: `${base}${suffix}.svg`,
+            category: 'export',
+          })
+        }
+        toast({
+          title: 'SVG salvo no Google Drive',
+          description: lastUploaded ? (
+            <a href={lastUploaded.webViewLink} target="_blank" rel="noreferrer" className="underline text-[#68a8e8]">
+              Abrir {lastUploaded.name} no Drive
+            </a>
+          ) : undefined,
+        })
+        onOpenChange(false)
+        return
+      }
+
+      if (format === 'png' || format === 'jpg' || format === 'webp') {
+        const mimeType =
+          format === 'png' ? 'image/png' : format === 'jpg' ? 'image/jpeg' : 'image/webp'
+        const quality =
+          format === 'png' ? 1 : format === 'jpg' ? presetFor('jpg', qualityPreset) : presetFor('webp', qualityPreset)
+        const skipBg = supports.alpha && transparentBg
+        const indices = allPages ? pages.map((_, i) => i) : [currentPage]
+        const savedPage = currentPage
+        let lastUploaded: { name: string; webViewLink: string } | null = null
+        for (let k = 0; k < indices.length; k++) {
+          const idx = indices[k]
+          if (idx !== useEditorStore.getState().currentPage) {
+            setCurrentPage(idx)
+            await new Promise((r) => setTimeout(r, 220))
+          }
+          const url = await captureStage({
+            pixelScale: scale,
+            mimeType,
+            quality,
+            transparentBackground: skipBg,
+          })
+          if (format === 'webp') assertWebpDataUrl(url)
+          const blob = await fetch(url).then((r) => r.blob())
+          const suffix = indices.length > 1 ? `-page-${idx + 1}` : ''
+          lastUploaded = await uploadBlobToDrive({
+            blob,
+            filename: `${base}${suffix}.${format}`,
+            category: 'export',
+          })
+          setProgress(Math.round(((k + 1) / indices.length) * 100))
+          setProgressLabel(`Enviando página ${k + 1}/${indices.length} ao Drive…`)
+        }
+        if (savedPage !== useEditorStore.getState().currentPage) setCurrentPage(savedPage)
+        toast({
+          title: `${indices.length} arquivo(s) salvo(s) no Google Drive`,
+          description: lastUploaded ? (
+            <a href={lastUploaded.webViewLink} target="_blank" rel="noreferrer" className="underline text-[#68a8e8]">
+              Abrir {lastUploaded.name} no Drive
+            </a>
+          ) : undefined,
+        })
+        onOpenChange(false)
+      }
+    } catch (err) {
+      toast({
+        title: 'Falha ao salvar no Google Drive',
+        description: err instanceof Error ? err.message : 'Erro inesperado.',
+        variant: 'destructive',
+      })
+    } finally {
+      setDriveBusy(false)
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
       {/* max-h + internal scroll: the GIF/PPTX option sets can outgrow
@@ -672,18 +904,43 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           )}
         </div>
 
-        {busy && progress !== null && (
+        {(busy || driveBusy) && progress !== null && (
           <div className="space-y-2">
             <Progress value={progress} className="h-2" />
             <p className="text-[11px] text-muted-foreground text-center">{progressLabel}</p>
           </div>
         )}
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
+        <DialogFooter className="flex-wrap gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy || driveBusy}>
             Cancel
           </Button>
-          <Button className="btn-brand-gradient gap-2 px-6" onClick={run} disabled={busy || (format === 'gif' && gifError !== null)}>
+          {driveConfigured && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void runSaveToDrive(true)}
+              disabled={busy || driveBusy}
+              className="gap-1.5 border-[#2e333d] bg-[#20232a] text-[#e4e7ee] hover:border-[#f0c419]"
+              title="Salva o projeto editável (.designprod.json) na pasta Backups-JSON do Google Drive"
+            >
+              {driveBusy ? <Loader2 size={14} className="animate-spin" /> : <FileJson size={14} className="text-[#f0c419]" />}
+              Backup JSON no Drive
+            </Button>
+          )}
+          {driveConfigured && supportsDriveUpload && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void runSaveToDrive(false)}
+              disabled={busy || driveBusy}
+              className="gap-1.5 border-[#2e333d] bg-[#20232a] text-[#e4e7ee] hover:border-[#68a8e8]"
+            >
+              {driveBusy ? <Loader2 size={14} className="animate-spin text-[#68a8e8]" /> : <HardDriveUpload size={14} className="text-[#68a8e8]" />}
+              Salvar no Drive
+            </Button>
+          )}
+          <Button className="btn-brand-gradient gap-2 px-6" onClick={run} disabled={busy || driveBusy || (format === 'gif' && gifError !== null)}>
             {busy ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
             {busy ? 'Exporting…' : format === 'gif' ? 'Download GIF' : `Download ${pageCount} ${format.toUpperCase()}`}
           </Button>

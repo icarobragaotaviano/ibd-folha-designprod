@@ -6,6 +6,8 @@ import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 import { getSessionUser } from '@/lib/auth/session'
 import { anonKeyHash, readAnonToken } from '@/lib/auth/anon'
 import { withLogging } from '@/lib/observability'
+import { schemaTable } from '@/lib/db-url'
+import { isSharedWorkspace } from '@/lib/workspace-mode'
 
 export const runtime = 'nodejs'
 
@@ -37,6 +39,18 @@ async function __canvix_patch(req: NextRequest, { params }: { params: Promise<{ 
     const name = sanitizeName(body.name)
     if (!name) return NextResponse.json({ error: 'A folder name is required.' }, { status: 400 })
 
+    const folderTable = schemaTable('Folder')
+    if (isSharedWorkspace()) {
+      const updated = await db.$executeRawUnsafe(
+        `UPDATE ${folderTable} SET name = $2, "updatedAt" = now()
+          WHERE id = $1 AND "ownerId" IS NULL`,
+        id,
+        name,
+      )
+      if (updated === 0) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
+      return NextResponse.json({ ok: true, name })
+    }
+
     const user = await getSessionUser(req)
     const token = readAnonToken(req)
     const ownerId = user?.id ?? null
@@ -44,7 +58,7 @@ async function __canvix_patch(req: NextRequest, { params }: { params: Promise<{ 
     if (!ownerId && !anonKey) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
 
     const updated = await db.$executeRawUnsafe(
-      `UPDATE "Folder" SET name = $3, "updatedAt" = now()
+      `UPDATE ${folderTable} SET name = $3, "updatedAt" = now()
         WHERE id = $1 AND (
           ("ownerId" = $2 AND $2 IS NOT NULL) OR ("anonKey" = $4 AND $4 IS NOT NULL))`,
       id,
@@ -66,6 +80,16 @@ async function __canvix_delete(req: NextRequest, { params }: { params: Promise<{
   if (!limit.ok) return rateLimitResponse(limit)
   const { id } = await params
   try {
+    const folderTable = schemaTable('Folder')
+    if (isSharedWorkspace()) {
+      const deleted = await db.$executeRawUnsafe(
+        `DELETE FROM ${folderTable} WHERE id = $1 AND "ownerId" IS NULL`,
+        id,
+      )
+      if (deleted === 0) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
+      return NextResponse.json({ ok: true })
+    }
+
     const user = await getSessionUser(req)
     const token = readAnonToken(req)
     const ownerId = user?.id ?? null
@@ -74,7 +98,7 @@ async function __canvix_delete(req: NextRequest, { params }: { params: Promise<{
 
     // The designs' folderId goes NULL via the FK's ON DELETE SET NULL
     const deleted = await db.$executeRawUnsafe(
-      `DELETE FROM "Folder" WHERE id = $1 AND (
+      `DELETE FROM ${folderTable} WHERE id = $1 AND (
         ("ownerId" = $2 AND $2 IS NOT NULL) OR ("anonKey" = $3 AND $3 IS NOT NULL))`,
       id,
       ownerId,

@@ -1,0 +1,3 @@
+ALTER TABLE "Media"
+  ADD COLUMN IF NOT EXISTS "storageProvider" TEXT NOT NULL DEFAULT 'postgres',
+  ADD COLUMN IF NOT EXISTS "driveFileId" TEXT;

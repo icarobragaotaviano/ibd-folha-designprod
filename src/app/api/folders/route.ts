@@ -11,6 +11,8 @@ import {
 import { isSameOrigin, CSRF_REJECTED } from '@/lib/auth/csrf'
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 import { withLogging } from '@/lib/observability'
+import { schemaTable } from '@/lib/db-url'
+import { isSharedWorkspace } from '@/lib/workspace-mode'
 
 export const runtime = 'nodejs'
 
@@ -38,6 +40,30 @@ function sanitizeName(raw: unknown): string | null {
 
 async function __canvix_get(req: NextRequest) {
   try {
+    const folderTable = schemaTable('Folder')
+    const designTable = schemaTable('Design')
+    if (isSharedWorkspace()) {
+      const rows = await db.$queryRawUnsafe<
+        { id: string; name: string; createdAt: Date; designCount: number }[]
+      >(
+        `SELECT f.id, f.name, f."createdAt", COUNT(d.id)::int AS "designCount"
+           FROM ${folderTable} f
+           LEFT JOIN ${designTable} d ON d."folderId" = f.id AND d."deletedAt" IS NULL
+          WHERE f."ownerId" IS NULL
+          GROUP BY f.id, f.name, f."createdAt"
+          ORDER BY f."createdAt" ASC
+          LIMIT ${FOLDERS_LIMIT}`,
+      )
+      return NextResponse.json({
+        folders: rows.map((f) => ({
+          id: f.id,
+          name: f.name,
+          createdAt: f.createdAt,
+          designCount: f.designCount,
+        })),
+      })
+    }
+
     const user = await getSessionUser(req)
     const token = readAnonToken(req)
     const ownerId = user?.id ?? null
@@ -55,8 +81,8 @@ async function __canvix_get(req: NextRequest) {
       { id: string; name: string; createdAt: Date; designCount: number }[]
     >(
       `SELECT f.id, f.name, f."createdAt", COUNT(d.id)::int AS "designCount"
-         FROM "Folder" f
-         LEFT JOIN "Design" d ON d."folderId" = f.id AND d."deletedAt" IS NULL
+         FROM ${folderTable} f
+         LEFT JOIN ${designTable} d ON d."folderId" = f.id AND d."deletedAt" IS NULL
         WHERE (f."ownerId" = $1 AND $1 IS NOT NULL) OR (f."anonKey" = $2 AND $2 IS NOT NULL)
         GROUP BY f.id, f.name, f."createdAt"
         ORDER BY f."createdAt" ASC
@@ -86,6 +112,21 @@ async function __canvix_post(req: NextRequest) {
     const body = (await req.json().catch(() => ({}))) as { name?: unknown }
     const name = sanitizeName(body.name)
     if (!name) return NextResponse.json({ error: 'A folder name is required.' }, { status: 400 })
+
+    if (isSharedWorkspace()) {
+      const existing = await db.folder.count({ where: { ownerId: null } })
+      if (existing >= MAX_FOLDERS) {
+        return NextResponse.json(
+          { error: `Folder limit reached (${MAX_FOLDERS}). Delete one first.` },
+          { status: 409 },
+        )
+      }
+      const folder = await db.folder.create({
+        data: { name, ownerId: null, anonKey: null },
+        select: { id: true, name: true, createdAt: true },
+      })
+      return NextResponse.json({ folder: { ...folder, designCount: 0 } }, { status: 201 })
+    }
 
     const user = await getSessionUser(req)
 

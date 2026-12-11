@@ -103,22 +103,48 @@ export function normalizeDatabaseUrl(rawUrl: string | undefined): string {
   return u.toString()
 }
 
+const VALID_SCHEMA_RE = /^[a-zA-Z_][a-zA-Z0-9_]{0,62}$/
+
+export function databaseSchema(rawUrl: string | undefined = process.env.DATABASE_URL): string {
+  const url = (rawUrl ?? '').trim()
+  if (!url) return 'public'
+  try {
+    const u = new URL(url)
+    const candidate = (u.searchParams.get('schema') ?? '').trim()
+    if (candidate && VALID_SCHEMA_RE.test(candidate)) {
+      return candidate
+    }
+  } catch {
+    // ignore malformed url
+  }
+  return 'public'
+}
+
+export function schemaTable(table: string, rawUrl?: string): string {
+  const schema = databaseSchema(rawUrl)
+  if (schema === 'public') return `"${table}"`
+  return `"${schema}"."${table}"`
+}
+
 /** Human-readable description of the configured database (no credentials). */
 export function describeDatabaseUrl(rawUrl: string | undefined): {
   kind: DatabaseUrlKind
   host: string
   database: string
+  schema: string
   normalized: string
 } {
   const url = (rawUrl ?? '').trim()
   const parsed = parse(url)
+  const schema = databaseSchema(rawUrl)
   if (!parsed || !url) {
-    return { kind: 'unset', host: '', database: '', normalized: '' }
+    return { kind: 'unset', host: '', database: '', schema, normalized: '' }
   }
   return {
     kind: parsed.kind,
     host: parsed.host,
     database: parsed.database,
+    schema,
     normalized: normalizeDatabaseUrl(url),
   }
 }
@@ -150,7 +176,7 @@ export function applyDatabaseUrlDefaults(): void {
 //     is exactly what hosted poolers want).
 // ─────────────────────────────────────────────────────────────
 
-const PRISMA_ONLY_PARAMS = new Set(['pgbouncer', 'connection_limit', 'pool_timeout'])
+const PRISMA_ONLY_PARAMS = new Set(['pgbouncer', 'connection_limit', 'pool_timeout', 'schema'])
 
 /**
  * URL for the pg driver layer: normalized (TLS defaults) but without

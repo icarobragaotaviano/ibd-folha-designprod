@@ -5,6 +5,8 @@ import { isSameOrigin, CSRF_REJECTED } from '@/lib/auth/csrf'
 import { getSessionUser } from '@/lib/auth/session'
 import { anonKeyHash, readAnonToken } from '@/lib/auth/anon'
 import { withLogging } from '@/lib/observability'
+import { schemaTable } from '@/lib/db-url'
+import { isSharedWorkspace } from '@/lib/workspace-mode'
 
 export const runtime = 'nodejs'
 
@@ -33,6 +35,17 @@ async function __canvix_patch(req: NextRequest, { params }: { params: Promise<{ 
     const name = sanitizeName(body.name)
     if (!name) return NextResponse.json({ error: 'A name is required.' }, { status: 400 })
 
+    const mediaTable = schemaTable('Media')
+    if (isSharedWorkspace()) {
+      const updated = await db.$executeRawUnsafe(
+        `UPDATE ${mediaTable} SET name = $2 WHERE id = $1 AND "keepInLibrary" = true AND "ownerId" IS NULL`,
+        id,
+        name,
+      )
+      if (updated === 0) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
+      return NextResponse.json({ ok: true, name })
+    }
+
     const user = await getSessionUser(req)
     const token = readAnonToken(req)
     const ownerId = user?.id ?? null
@@ -40,7 +53,7 @@ async function __canvix_patch(req: NextRequest, { params }: { params: Promise<{ 
     if (!ownerId && !anonKey) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
 
     const updated = await db.$executeRawUnsafe(
-      `UPDATE "Media" SET name = $3 WHERE id = $1 AND "keepInLibrary" = true AND (
+      `UPDATE ${mediaTable} SET name = $3 WHERE id = $1 AND "keepInLibrary" = true AND (
         ("ownerId" = $2 AND $2 IS NOT NULL) OR ("anonKey" = $4 AND $4 IS NOT NULL))`,
       id,
       ownerId,
@@ -59,6 +72,16 @@ async function __canvix_delete(req: NextRequest, { params }: { params: Promise<{
   if (!isSameOrigin(req)) return NextResponse.json(CSRF_REJECTED, { status: 403 })
   const { id } = await params
   try {
+    const mediaTable = schemaTable('Media')
+    if (isSharedWorkspace()) {
+      const updated = await db.$executeRawUnsafe(
+        `UPDATE ${mediaTable} SET "keepInLibrary" = false WHERE id = $1 AND "keepInLibrary" = true AND "ownerId" IS NULL`,
+        id,
+      )
+      if (updated === 0) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
+      return NextResponse.json({ ok: true })
+    }
+
     const user = await getSessionUser(req)
     const token = readAnonToken(req)
     const ownerId = user?.id ?? null
@@ -66,7 +89,7 @@ async function __canvix_delete(req: NextRequest, { params }: { params: Promise<{
     if (!ownerId && !anonKey) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
 
     const updated = await db.$executeRawUnsafe(
-      `UPDATE "Media" SET "keepInLibrary" = false WHERE id = $1 AND "keepInLibrary" = true AND (
+      `UPDATE ${mediaTable} SET "keepInLibrary" = false WHERE id = $1 AND "keepInLibrary" = true AND (
         ("ownerId" = $2 AND $2 IS NOT NULL) OR ("anonKey" = $3 AND $3 IS NOT NULL))`,
       id,
       ownerId,

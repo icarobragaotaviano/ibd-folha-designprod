@@ -10,6 +10,8 @@ import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 import { withLogging } from '@/lib/observability'
 import { recordActive } from '@/lib/admin/traffic'
 import { getSettings } from '@/lib/admin/config'
+import { schemaTable } from '@/lib/db-url'
+import { isSharedWorkspace } from '@/lib/workspace-mode'
 
 /** v0.14 (D6): resolve a ?folder= id / POST folderId to a folder the
  *  CALLER owns, or null. Foreign and absent ids are indistinguishable
@@ -27,11 +29,20 @@ async function resolveOwnFolder(
   if (typeof rawFolderId !== 'string' || !rawFolderId) {
     return { ok: false, status: 400 }
   }
+  const folderTable = schemaTable('Folder')
+  if (isSharedWorkspace()) {
+    const owned = await db.$queryRawUnsafe<{ id: string }[]>(
+      `SELECT id FROM ${folderTable} WHERE id = $1`,
+      rawFolderId,
+    )
+    if (owned.length === 0) return { ok: false, status: 404 }
+    return { ok: true, folderId: rawFolderId }
+  }
   const token = readAnonToken(req)
   const anonKey = ownerId ? null : token ? anonKeyHash(token) : null
   if (!ownerId && !anonKey) return { ok: false, status: 404 }
   const owned = await db.$queryRawUnsafe<{ id: string }[]>(
-    `SELECT id FROM "Folder" WHERE id = $1 AND (
+    `SELECT id FROM ${folderTable} WHERE id = $1 AND (
       ("ownerId" = $2 AND $2 IS NOT NULL) OR ("anonKey" = $3 AND $3 IS NOT NULL))`,
     rawFolderId,
     ownerId,
@@ -108,21 +119,24 @@ async function __canvix_get(req: NextRequest) {
     // Foreign browser-attributed work stays reachable only via share
     // links (unchanged — see README "Link access").
     // Anonymous callers keep the same rule keyed on their anon cookie.
+    const shared = isSharedWorkspace()
     const myHash = anonHashFrom(req)
-    const filters: Prisma.DesignWhereInput[] = [
-      {
-        OR: [
-          // signed-in: the account's own designs (anonymous: skipped)
-          ...(user ? [{ ownerId: user.id }] : []),
-          // ownerless rows attributed to THIS browser — omitted entirely
-          // when there is no anon cookie (Prisma treats `anonKey: undefined`
-          // as "no filter", which would match every ownerless row)
-          ...(myHash ? [{ ownerId: null, anonKey: myHash }] : []),
-          // legacy pre-attribution rows — the self-hoster migration path
-          { ownerId: null, anonKey: null },
-        ],
-      },
-    ]
+    const filters: Prisma.DesignWhereInput[] = shared
+      ? [{ ownerId: null }]
+      : [
+          {
+            OR: [
+              // signed-in: the account's own designs (anonymous: skipped)
+              ...(user ? [{ ownerId: user.id }] : []),
+              // ownerless rows attributed to THIS browser — omitted entirely
+              // when there is no anon cookie (Prisma treats `anonKey: undefined`
+              // as "no filter", which would match every ownerless row)
+              ...(myHash ? [{ ownerId: null, anonKey: myHash }] : []),
+              // legacy pre-attribution rows — the self-hoster migration path
+              { ownerId: null, anonKey: null },
+            ],
+          },
+        ]
     if (cursor && !Number.isNaN(Date.parse(cursor))) {
       filters.push({
         OR: [
@@ -227,6 +241,23 @@ async function __canvix_post(req: NextRequest) {
           source: typeof body.source === 'string' ? body.source.slice(0, 120) : 'blank',
           thumbnail: typeof body.thumbnail === 'string' ? body.thumbnail : null,
           ownerId: user.id,
+          folderId: folderResolved.folderId,
+        },
+      })
+      return NextResponse.json(design, { status: 201 })
+    }
+
+    if (isSharedWorkspace()) {
+      const design = await db.design.create({
+        data: {
+          name: typeof body.name === 'string' && body.name.trim() ? body.name.trim() : 'Untitled design',
+          width: Number.isFinite(body.width) ? Math.round(body.width) : 1080,
+          height: Number.isFinite(body.height) ? Math.round(body.height) : 1080,
+          pages: toPages(body.pages),
+          source: typeof body.source === 'string' ? body.source.slice(0, 120) : 'blank',
+          thumbnail: typeof body.thumbnail === 'string' ? body.thumbnail : null,
+          ownerId: null,
+          anonKey: null,
           folderId: folderResolved.folderId,
         },
       })

@@ -1,6 +1,8 @@
 // Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { NextRequest, NextResponse } from 'next/server'
+import { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
+import { schemaTable } from '@/lib/db-url'
 import { requireAdmin, isAdminUser, adminSource } from '@/lib/admin/guard'
 import { withLogging } from '@/lib/observability'
 
@@ -42,15 +44,17 @@ async function __canvix_get(req: NextRequest) {
     const designCounts = new Map<string, number>()
     const sessionInfo = new Map<string, { active: number; last: Date | null }>()
     if (ids.length) {
+      const designTable = Prisma.raw(schemaTable('Design'))
+      const sessionTable = Prisma.raw(schemaTable('Session'))
       const [dRows, sRows] = await Promise.all([
         db.$queryRaw<{ id: string; n: number }[]>`
-          SELECT "ownerId" AS id, COUNT(*)::int AS n FROM "Design"
+          SELECT "ownerId" AS id, COUNT(*)::int AS n FROM ${designTable}
           WHERE "ownerId" = ANY(${ids}::text[]) AND "deletedAt" IS NULL GROUP BY "ownerId"`,
         db.$queryRaw<{ id: string; active: number; last: Date | null }[]>`
           SELECT "userId" AS id,
             COUNT(*) FILTER (WHERE "expiresAt" > now())::int AS active,
             MAX("createdAt") AS last
-          FROM "Session" WHERE "userId" = ANY(${ids}::text[]) GROUP BY "userId"`,
+          FROM ${sessionTable} WHERE "userId" = ANY(${ids}::text[]) GROUP BY "userId"`,
       ])
       for (const r of dRows) designCounts.set(r.id, r.n)
       for (const r of sRows) sessionInfo.set(r.id, { active: r.active, last: r.last })

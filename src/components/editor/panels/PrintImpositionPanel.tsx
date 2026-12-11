@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Download, Loader2, Printer, Ruler, Sparkles, XCircle } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, CheckCircle2, Download, HardDriveUpload, Loader2, Printer, Ruler, Sparkles, XCircle } from 'lucide-react'
 import { useEditorStore } from '@/store/editor-store'
 import {
   checkCanvasImagesDpi,
@@ -13,6 +13,7 @@ import {
   type PrintOrientation,
 } from '@/lib/imposition'
 import { downloadImposedPdf, exportImposedPdf } from '@/lib/imposition/imposed-pdf'
+import { fetchDriveStatus, uploadBlobToDrive } from '@/lib/drive/browser-upload'
 import { collectPluginElements, primePluginRenders } from '@/lib/plugins/renderer-cache'
 import { inlineMediaImages } from '@/lib/svg-export'
 import { canvasBridge } from '../canvas/canvas-bridge'
@@ -38,6 +39,18 @@ export function PrintImpositionPanel() {
   const pages = useEditorStore((s) => s.pages)
 
   const [exporting, setExporting] = useState(false)
+  const [savingDrive, setSavingDrive] = useState(false)
+  const [driveConfigured, setDriveConfigured] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    void fetchDriveStatus().then((s) => {
+      if (live) setDriveConfigured(s.configured)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
 
   const paperPresets = useMemo(() => getPaperPresets(), [])
   const piecePresets = useMemo(() => getPiecePresets().slice(0, 18), [])
@@ -65,6 +78,27 @@ export function PrintImpositionPanel() {
     })
   }
 
+  const generateImposedResult = async () => {
+    await primePluginRenders(collectPluginElements(pages), 'export')
+    const inlined = await inlineMediaImages(pages)
+    const result = await exportImposedPdf({
+      designWidth: canvasBridge.pageWidth || 1080,
+      designHeight: canvasBridge.pageHeight || 1080,
+      pages: inlined,
+      spec: printSpec,
+      imposition,
+      pixelScale: 2,
+      title: designName,
+    })
+    const base =
+      (designName || 'folha-designprod')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9-_ ]/g, '')
+        .replace(/\s+/g, '-') || 'folha-designprod'
+    return { result, filename: `${base}-imposto-${imposition.count}up.pdf` }
+  }
+
   const handleExportImposed = async () => {
     if (imposition.count <= 0) {
       toast({
@@ -76,24 +110,8 @@ export function PrintImpositionPanel() {
     }
     setExporting(true)
     try {
-      await primePluginRenders(collectPluginElements(pages), 'export')
-      const inlined = await inlineMediaImages(pages)
-      const result = await exportImposedPdf({
-        designWidth: canvasBridge.pageWidth || 1080,
-        designHeight: canvasBridge.pageHeight || 1080,
-        pages: inlined,
-        spec: printSpec,
-        imposition,
-        pixelScale: 2,
-        title: designName,
-      })
-      const base =
-        (designName || 'folha-designprod')
-          .trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9-_ ]/g, '')
-          .replace(/\s+/g, '-') || 'folha-designprod'
-      downloadImposedPdf(result, `${base}-imposto-${imposition.count}up.pdf`)
+      const { result, filename } = await generateImposedResult()
+      downloadImposedPdf(result, filename)
       toast({
         title: `PDF Imposto gerado (${imposition.count} up)`,
         description: `${result.sheets} folha(s) ${printSpec.sw}×${printSpec.sh} mm · ${(result.bytes / 1024).toFixed(1)} KB`,
@@ -106,6 +124,43 @@ export function PrintImpositionPanel() {
       })
     } finally {
       setExporting(false)
+    }
+  }
+
+  const handleSaveImposedToDrive = async () => {
+    if (!driveConfigured || imposition.count <= 0) return
+    setSavingDrive(true)
+    try {
+      const { result, filename } = await generateImposedResult()
+      const uploaded = await uploadBlobToDrive({
+        blob: result.blob,
+        filename,
+        category: 'imposed-pdf',
+      })
+      toast({
+        title: 'PDF Imposto salvo no Google Drive',
+        description: (
+          <span>
+            {uploaded.name} ·{' '}
+            <a
+              href={uploaded.webViewLink}
+              target="_blank"
+              rel="noreferrer"
+              className="underline text-[#68a8e8]"
+            >
+              Abrir no Drive
+            </a>
+          </span>
+        ),
+      })
+    } catch (err) {
+      toast({
+        title: 'Falha ao enviar para o Drive',
+        description: err instanceof Error ? err.message : 'Erro inesperado.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSavingDrive(false)
     }
   }
 
@@ -575,16 +630,36 @@ export function PrintImpositionPanel() {
         </div>
 
         {/* Export CTA */}
-        <button
-          type="button"
-          onClick={() => void handleExportImposed()}
-          disabled={exporting || imposition.count <= 0}
-          className="w-full h-10 rounded-lg bg-[#f0c419] hover:bg-[#ddb211] disabled:opacity-50 text-[#16181d] text-xs font-bold flex items-center justify-center gap-2 transition-colors"
-        >
-          {exporting ? <Loader2 size={14} className="animate-spin" /> : <Printer size={14} />}
-          {exporting ? 'Gerando PDF Imposto…' : `Exportar PDF Imposto (${imposition.count} up)`}
-          {!exporting && <Download size={13} />}
-        </button>
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => void handleExportImposed()}
+            disabled={exporting || savingDrive || imposition.count <= 0}
+            className="w-full h-10 rounded-lg bg-[#f0c419] hover:bg-[#ddb211] disabled:opacity-50 text-[#16181d] text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+          >
+            {exporting ? <Loader2 size={14} className="animate-spin" /> : <Printer size={14} />}
+            {exporting ? 'Gerando PDF Imposto…' : `Exportar PDF Imposto (${imposition.count} up)`}
+            {!exporting && <Download size={13} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleSaveImposedToDrive()}
+            disabled={!driveConfigured || savingDrive || exporting || imposition.count <= 0}
+            title={
+              driveConfigured
+                ? 'Envia o PDF Imposto direto para a pasta PDFs-Impostos no Google Drive'
+                : 'Configure GOOGLE_DRIVE_FOLDER_ID e Service Account para salvar direto no Drive'
+            }
+            className="w-full h-9 rounded-lg bg-[#20232a] border border-[#2e333d] hover:border-[#68a8e8] disabled:opacity-45 text-[#e4e7ee] text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+          >
+            {savingDrive ? <Loader2 size={13} className="animate-spin text-[#68a8e8]" /> : <HardDriveUpload size={13} className="text-[#68a8e8]" />}
+            {savingDrive
+              ? 'Enviando ao Google Drive…'
+              : driveConfigured
+                ? 'Salvar PDF Imposto no Drive'
+                : 'Salvar no Drive (não configurado)'}
+          </button>
+        </div>
       </div>
     </PanelShell>
   )

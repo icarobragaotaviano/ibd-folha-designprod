@@ -7,6 +7,7 @@ import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 import { getSessionUser } from '@/lib/auth/session'
 import { anonKeyHash, readAnonToken, newAnonToken, setAnonCookie } from '@/lib/auth/anon'
 import { withLogging } from '@/lib/observability'
+import { isSharedWorkspace } from '@/lib/workspace-mode'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -50,6 +51,26 @@ function validPagesDocument(value: unknown): { id: string; background?: unknown;
 /** list the caller's saved templates */
 async function __canvix_get(req: NextRequest) {
   try {
+    if (isSharedWorkspace()) {
+      const rows = await db.userTemplate.findMany({
+        where: { ownerId: null },
+        orderBy: { createdAt: 'desc' },
+        take: MAX_TEMPLATES,
+      })
+      return NextResponse.json({
+        templates: rows.map((t) => ({
+          id: t.id,
+          name: t.name,
+          category: t.category,
+          width: t.width,
+          height: t.height,
+          accent: t.accent,
+          pages: t.pages ?? [],
+          createdAt: t.createdAt,
+        })),
+      })
+    }
+
     const user = await getSessionUser(req)
     let anonKey: string | null = null
     if (!user) {
@@ -119,14 +140,15 @@ async function __canvix_post(req: NextRequest) {
       return NextResponse.json({ error: 'Design too large to save as a template.' }, { status: 413 })
     }
 
-    const user = await getSessionUser(req)
-    const token = readAnonToken(req) ?? newAnonToken()
-    const ownerId = user?.id ?? null
-    const anonKey = user ? null : anonKeyHash(token)
+    const shared = isSharedWorkspace()
+    const user = shared ? null : await getSessionUser(req)
+    const token = shared ? null : (readAnonToken(req) ?? newAnonToken())
+    const ownerId = shared ? null : (user?.id ?? null)
+    const anonKey = shared || user || !token ? null : anonKeyHash(token)
 
     // quota check (count first — the cap is small and hard)
     const existing = await db.userTemplate.count({
-      where: user ? { ownerId: user.id } : { anonKey },
+      where: shared ? { ownerId: null } : user ? { ownerId: user.id } : { anonKey },
     })
     if (existing >= MAX_TEMPLATES) {
       return NextResponse.json(
@@ -149,7 +171,7 @@ async function __canvix_post(req: NextRequest) {
       select: { id: true, name: true },
     })
     const res = NextResponse.json({ id: saved.id, name: saved.name }, { status: 201 })
-    if (!user) setAnonCookie(res, token)
+    if (!shared && !user && token) setAnonCookie(res, token)
     return res
   } catch (error) {
     return dbErrorResponse(error, 'POST /api/templates/user')
@@ -162,11 +184,16 @@ async function __canvix_delete(req: NextRequest) {
   try {
     const id = req.nextUrl.searchParams.get('id') ?? ''
     if (!id) return NextResponse.json({ error: 'Missing id.' }, { status: 400 })
-    const user = await getSessionUser(req)
-    const token = readAnonToken(req)
-    const anonKey = user ? null : token ? anonKeyHash(token) : null
+    const shared = isSharedWorkspace()
+    const user = shared ? null : await getSessionUser(req)
+    const token = shared ? null : readAnonToken(req)
+    const anonKey = shared || user ? null : token ? anonKeyHash(token) : null
     const removed = await db.userTemplate.deleteMany({
-      where: user ? { id, ownerId: user.id } : { id, anonKey: anonKey ?? '__none__' },
+      where: shared
+        ? { id, ownerId: null }
+        : user
+          ? { id, ownerId: user.id }
+          : { id, anonKey: anonKey ?? '__none__' },
     })
     if (!removed.count) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
     return NextResponse.json({ ok: true })

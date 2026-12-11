@@ -1,7 +1,9 @@
 // Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { NextRequest, NextResponse } from 'next/server'
+import { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
-import { describeDatabaseUrl } from '@/lib/db-url'
+import { databaseSchema, describeDatabaseUrl, schemaTable } from '@/lib/db-url'
+import { isDriveConfigured } from '@/lib/drive/client'
 import { APP_VERSION, APP_BUILD_COMMIT, APP_BUILD_TIME } from '@/lib/observability'
 import { withLogging } from '@/lib/observability'
 
@@ -74,9 +76,10 @@ async function __canvix_get(req: NextRequest) {
   // 3. migrated? (all tables present)
   // (::text — the rust-free query compiler, unlike the classic engine,
   //  refuses Postgres catalog `name` columns in raw results)
+  const schema = databaseSchema(url)
   const rows = await db.$queryRaw<{ table_name: string }[]>`
     SELECT table_name::text AS table_name FROM information_schema.tables
-    WHERE table_schema = 'public'
+    WHERE table_schema = ${schema}
   `
   const present = new Set(rows.map((r) => r.table_name))
   const missing = REQUIRED_TABLES.filter((t) => !present.has(t))
@@ -85,7 +88,7 @@ async function __canvix_get(req: NextRequest) {
       {
         ok: false,
         step: 'migrate',
-        database: { kind: info.kind, host: info.host, database: info.database },
+        database: { kind: info.kind, host: info.host, database: info.database, schema: info.schema },
         error: `Missing tables: ${missing.join(', ')}`,
         fix: 'Run  npm run db:setup  (applies migrations + seeds the template library).',
       },
@@ -94,8 +97,9 @@ async function __canvix_get(req: NextRequest) {
   }
 
   // 4. seeded? (template library loaded)
+  const templateTable = Prisma.raw(schemaTable('Template', url))
   const [templateCount] = await db.$queryRaw<{ count: bigint }[]>`
-    SELECT COUNT(*)::bigint AS count FROM "Template"
+    SELECT COUNT(*)::bigint AS count FROM ${templateTable}
   `
   const templates = Number(templateCount?.count ?? 0)
   if (templates === 0) {
@@ -103,7 +107,7 @@ async function __canvix_get(req: NextRequest) {
       {
         ok: false,
         step: 'seed',
-        database: { kind: info.kind, host: info.host, database: info.database },
+        database: { kind: info.kind, host: info.host, database: info.database, schema: info.schema },
         error: 'Template table is empty',
         fix: 'Run  npm run db:seed  to load the built-in template library.',
       },
@@ -117,7 +121,8 @@ async function __canvix_get(req: NextRequest) {
       {
         v: 1,
         ok: true,
-        database: { kind: info.kind, host: info.host, database: info.database },
+        database: { kind: info.kind, host: info.host, database: info.database, schema: info.schema },
+        drive: { configured: isDriveConfigured() },
         templates,
       },
       {
@@ -133,19 +138,25 @@ async function __canvix_get(req: NextRequest) {
 
   // 5b. v2: the observability payload — counts only, never ids
   // (H7 acceptance: “returns counts without leaking ids”)
+  const designTable = Prisma.raw(schemaTable('Design', url))
+  const userTable = Prisma.raw(schemaTable('User', url))
+  const mediaTable = Prisma.raw(schemaTable('Media', url))
+  const versionTable = Prisma.raw(schemaTable('DesignVersion', url))
+  const commentTable = Prisma.raw(schemaTable('Comment', url))
   const [designs, users, media, versions, comments] = await Promise.all([
-    db.$queryRaw<{ count: bigint }[]>`SELECT COUNT(*)::bigint AS count FROM "Design" WHERE "deletedAt" IS NULL`,
-    db.$queryRaw<{ count: bigint }[]>`SELECT COUNT(*)::bigint AS count FROM "User"`,
-    db.$queryRaw<{ count: bigint; bytes: bigint | null }[]>`SELECT COUNT(*)::bigint AS count, COALESCE(SUM("size"), 0)::bigint AS bytes FROM "Media" WHERE "finalizedAt" IS NOT NULL`,
-    db.$queryRaw<{ count: bigint }[]>`SELECT COUNT(*)::bigint AS count FROM "DesignVersion"`,
-    db.$queryRaw<{ count: bigint }[]>`SELECT COUNT(*)::bigint AS count FROM "Comment"`,
+    db.$queryRaw<{ count: bigint }[]>`SELECT COUNT(*)::bigint AS count FROM ${designTable} WHERE "deletedAt" IS NULL`,
+    db.$queryRaw<{ count: bigint }[]>`SELECT COUNT(*)::bigint AS count FROM ${userTable}`,
+    db.$queryRaw<{ count: bigint; bytes: bigint | null }[]>`SELECT COUNT(*)::bigint AS count, COALESCE(SUM("size"), 0)::bigint AS bytes FROM ${mediaTable} WHERE "finalizedAt" IS NOT NULL`,
+    db.$queryRaw<{ count: bigint }[]>`SELECT COUNT(*)::bigint AS count FROM ${versionTable}`,
+    db.$queryRaw<{ count: bigint }[]>`SELECT COUNT(*)::bigint AS count FROM ${commentTable}`,
   ])
   const n = (r: { count: bigint }[] | undefined) => Number(r?.[0]?.count ?? 0)
   return NextResponse.json(
     {
       v: 2,
       ok: true,
-      database: { kind: info.kind, host: info.host, database: info.database },
+      database: { kind: info.kind, host: info.host, database: info.database, schema: info.schema },
+      drive: { configured: isDriveConfigured() },
       templates,
       counts: {
         designs: n(designs),

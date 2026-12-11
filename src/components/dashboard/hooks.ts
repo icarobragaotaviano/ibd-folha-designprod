@@ -110,6 +110,7 @@ export function useDesigns(folderId?: string | null) {
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
   // v0.8: null = healthy; otherwise an error code/message from the API
   const [dbIssue, setDbIssue] = useState<string | null>(null)
+  const [storageMode, setStorageMode] = useState<'cloud' | 'local' | null>(null)
   // v0.9.2: pagination state — true when the server says there is another page
   const [hasMore, setHasMore] = useState(false)
   const loadingMoreRef = useRef(false)
@@ -121,6 +122,7 @@ export function useDesigns(folderId?: string | null) {
       const localRows = !folderId ? await listLocalDesigns({ trash: false }) : []
       setDesigns(localRows.length ? [...localRows, ...page.designs] : page.designs)
       setDbIssue(null)
+      setStorageMode('cloud')
       setHasMore(page.nextCursor !== null)
       nextCursorRef.current = page.nextCursor
     } catch (err) {
@@ -129,8 +131,10 @@ export function useDesigns(folderId?: string | null) {
         const localRows = await listLocalDesigns({ trash: false })
         setDesigns(localRows)
         setDbIssue(null)
+        setStorageMode('local')
       } else {
         setDbIssue(e.code ?? e.message)
+        setStorageMode('local')
         setDesigns([])
       }
       setHasMore(false)
@@ -169,7 +173,7 @@ export function useDesigns(folderId?: string | null) {
   // different folder than the one being viewed (mid-switch skeletons)
   const loading = designs === null || loadedFor !== (folderId ?? null)
 
-  return { designs, loading, refresh, dbIssue, clearDbIssue: () => setDbIssue(null), hasMore, loadMore }
+  return { designs, loading, refresh, dbIssue, storageMode, clearDbIssue: () => setDbIssue(null), hasMore, loadMore }
 }
 
 // ── v0.14 (D6): folders ─────────────────────────────────────

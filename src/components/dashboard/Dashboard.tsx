@@ -33,6 +33,8 @@ import {
   Monitor,
   FileSpreadsheet,
   Loader2,
+  HardDriveDownload,
+  Cloud,
 } from 'lucide-react'
 import { Instagram } from '@/components/icons/BrandIcons'
 import { useAppStore } from '@/store/app-store'
@@ -45,6 +47,7 @@ import { TEMPLATES } from '@/lib/templates'
 import { createPage, TEMPLATE_CATEGORIES, type TemplateRecord } from '@/lib/types'
 import { PRESET_SIZES, PRESET_GROUPS, type SizePreset } from '@/lib/editor-utils'
 import { parseCsv, csvToFieldRows, fillTemplateFields } from '@/lib/templates/fields'
+import { fetchDriveStatus, type DriveFileListItem } from '@/lib/drive/browser-upload'
 import { cn } from '@/lib/utils'
 import {
   ApiError,
@@ -85,7 +88,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { toast } from '@/hooks/use-toast'
-import { useIsMobile } from '@/hooks/use-mobile'
 
 const PROJECTS_FIRST_KEY = 'canvix-dashboard-projects-first'
 
@@ -234,13 +236,93 @@ function apiErrorToast(error: unknown, fallbackTitle: string) {
 export function Dashboard() {
   const openEditor = useAppStore((s) => s.openEditor)
   const loadEditorDesign = useEditorStore((s) => s.loadDesign)
+  const setPrintSpec = useEditorStore((s) => s.setPrintSpec)
   // v0.14 (D6): folder organization — activeFolder null = "All designs"
   // (the root, the pre-v0.14 view). The designs hook refetches on switch.
   const [activeFolder, setActiveFolder] = useState<string | null>(null)
-  const { designs, loading, refresh, dbIssue, hasMore, loadMore } = useDesigns(activeFolder)
+  const { designs, loading, refresh, dbIssue, storageMode, hasMore, loadMore } = useDesigns(activeFolder)
   const { folders, refresh: refreshFolders } = useFolders()
-  const isMobile = useIsMobile()
   const [helpOpen, setHelpOpen] = useState(false)
+  const [driveConfigured, setDriveConfigured] = useState(false)
+  const [driveImportOpen, setDriveImportOpen] = useState(false)
+  const [driveFiles, setDriveFiles] = useState<DriveFileListItem[]>([])
+  const [driveLoading, setDriveLoading] = useState(false)
+  const [importingFileId, setImportingFileId] = useState<string | null>(null)
+
+  useEffect(() => {
+    let live = true
+    void fetchDriveStatus().then((s) => {
+      if (live) setDriveConfigured(s.configured)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+
+  const openDriveImport = async () => {
+    setDriveImportOpen(true)
+    setDriveLoading(true)
+    try {
+      const res = await fetch('/api/drive/files?category=backup', { cache: 'no-store' })
+      if (!res.ok) throw new Error('Falha ao listar backups no Drive.')
+      const body = (await res.json()) as { files?: DriveFileListItem[] }
+      setDriveFiles(body.files ?? [])
+    } catch (err) {
+      toast({
+        title: 'Erro ao carregar backups do Drive',
+        description: err instanceof Error ? err.message : 'Erro inesperado.',
+        variant: 'destructive',
+      })
+      setDriveFiles([])
+    } finally {
+      setDriveLoading(false)
+    }
+  }
+
+  const importDriveBackup = async (file: DriveFileListItem) => {
+    setImportingFileId(file.id)
+    try {
+      const res = await fetch(`/api/drive/files/${encodeURIComponent(file.id)}`, { cache: 'no-store' })
+      if (!res.ok) throw new Error('Não foi possível baixar o backup do Drive.')
+      const parsed = (await res.json()) as {
+        name?: unknown
+        width?: unknown
+        height?: unknown
+        pages?: unknown
+        printSpec?: Record<string, unknown>
+      }
+      const pages = Array.isArray(parsed.pages) && parsed.pages.length ? (parsed.pages as ReturnType<typeof newBlankPages>) : newBlankPages()
+      const name =
+        typeof parsed.name === 'string' && parsed.name.trim()
+          ? parsed.name.trim()
+          : file.name.replace(/\.designprod\.json$/i, '') || 'Backup do Drive'
+      const width = Number.isFinite(parsed.width) ? Number(parsed.width) : 1080
+      const height = Number.isFinite(parsed.height) ? Number(parsed.height) : 1080
+      const record = await createDesign({
+        name,
+        width,
+        height,
+        pages,
+        source: 'drive-backup',
+        folderId: activeFolder,
+      })
+      openEditor(record)
+      loadEditorDesign(record)
+      if (parsed.printSpec && typeof parsed.printSpec === 'object') {
+        setPrintSpec(parsed.printSpec)
+      }
+      setDriveImportOpen(false)
+      toast({ title: `“${name}” restaurado do Google Drive` })
+    } catch (err) {
+      toast({
+        title: 'Falha ao importar backup',
+        description: err instanceof Error ? err.message : 'Arquivo inválido.',
+        variant: 'destructive',
+      })
+    } finally {
+      setImportingFileId(null)
+    }
+  }
 
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<string>('all')
@@ -589,6 +671,46 @@ export function Dashboard() {
             />
           </div>
           <div className="ml-auto flex items-center gap-2">
+            <div className="hidden lg:flex items-center gap-1.5 mr-1">
+              {storageMode && (
+                <span
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[#20232a] border border-[#2e333d] text-[11px] font-mono text-[#b6bcc8]"
+                  title={
+                    storageMode === 'cloud'
+                      ? 'Conectado ao Supabase Postgres (workspace compartilhado)'
+                      : 'Banco desconectado — operando com salvamento local no navegador'
+                  }
+                >
+                  <span
+                    className={cn(
+                      'h-2 w-2 rounded-full',
+                      storageMode === 'cloud' ? 'bg-[#52b788]' : 'bg-[#e5a93c]',
+                    )}
+                  />
+                  {storageMode === 'cloud' ? 'Supabase Nuvem' : 'Modo Local'}
+                </span>
+              )}
+              {driveConfigured && (
+                <span
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[#20232a] border border-[#2e333d] text-[11px] font-mono text-[#b6bcc8]"
+                  title="Google Drive Service Account ativa para mídias, PDFs e backups"
+                >
+                  <Cloud size={12} className="text-[#68a8e8]" />
+                  Drive Ativo
+                </span>
+              )}
+            </div>
+            {driveConfigured && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-lg px-3 gap-1.5 h-10 border-[#2e333d] bg-[#20232a] text-[#e4e7ee] hover:border-[#68a8e8] hover:bg-[#282c35] hover:text-white"
+                onClick={() => void openDriveImport()}
+              >
+                <HardDriveDownload size={15} className="text-[#68a8e8]" />
+                <span className="hidden sm:inline">Importar do Drive</span>
+              </Button>
+            )}
             <Button
               size="sm"
               className="btn-cv rounded-lg px-4 gap-1.5 h-10"
@@ -596,7 +718,7 @@ export function Dashboard() {
             >
               <Plus size={16} /> <span className="hidden sm:inline">Novo tamanho</span>
             </Button>
-            {/* ── preferences menu (local mode) ── */}
+            {/* ── preferences menu ── */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
@@ -607,14 +729,25 @@ export function Dashboard() {
                   <SlidersHorizontal size={17} />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-60 bg-[#20232a] border-[#2e333d] text-[#e4e7ee]">
+              <DropdownMenuContent align="end" className="w-64 bg-[#20232a] border-[#2e333d] text-[#e4e7ee]">
                 <div className="px-3 py-2.5 border-b border-[#2e333d]">
-                  <div className="text-[12px] font-semibold text-[#f0c419]">Armazenamento local ativo</div>
-                  <div className="text-[11px] text-[#8890a0]">Projetos salvos no navegador e exportáveis</div>
+                  <div className="text-[12px] font-semibold text-[#f0c419]">
+                    {storageMode === 'cloud' ? 'Supabase Nuvem ativo' : 'Armazenamento local ativo'}
+                  </div>
+                  <div className="text-[11px] text-[#8890a0]">
+                    {driveConfigured
+                      ? 'Google Drive integrado para mídias, PDFs e backups'
+                      : 'Projetos salvos e exportáveis diretamente'}
+                  </div>
                 </div>
                 <DropdownMenuCheckboxItem checked={projectsFirst} onCheckedChange={writeProjectsFirst}>
                   Mostrar projetos primeiro
                 </DropdownMenuCheckboxItem>
+                {driveConfigured && (
+                  <DropdownMenuItem className="gap-2" onClick={() => void openDriveImport()}>
+                    <HardDriveDownload size={14} className="text-[#68a8e8]" /> Importar backup do Drive
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem className="gap-2" onClick={() => setHelpOpen(true)}>
                   <CircleHelp size={14} /> Ajuda e atalhos
                 </DropdownMenuItem>
@@ -1409,6 +1542,67 @@ export function Dashboard() {
             <Button variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => setFolderDialog(null)}>Cancel</Button>
             <Button className="btn-cv" onClick={() => void doFolderSubmit()}>
               {folderDialog?.mode === 'rename' ? 'Save' : 'Create'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Google Drive backups import dialog ── */}
+      <Dialog open={driveImportOpen} onOpenChange={setDriveImportOpen}>
+        <DialogContent className="rounded-[24px] sm:max-w-lg bg-[#16181D] border-[#2e333d] text-[#e4e7ee]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <HardDriveDownload size={18} className="text-[#68a8e8]" /> Importar Backup do Google Drive
+            </DialogTitle>
+            <DialogDescription className="text-[#8890a0]">
+              Backups editáveis salvos na pasta <span className="font-mono text-[#b6bcc8]">Backups-JSON</span> do estúdio.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[52vh] overflow-y-auto space-y-2 pr-1">
+            {driveLoading ? (
+              <div className="py-8 flex items-center justify-center gap-2 text-sm text-[#8890a0]">
+                <Loader2 size={16} className="animate-spin text-[#68a8e8]" /> Listando backups no Drive…
+              </div>
+            ) : driveFiles.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[#2e333d] p-6 text-center text-sm text-[#8890a0]">
+                Nenhum arquivo encontrado em Backups-JSON. Use Exportar → Backup JSON no Drive no editor.
+              </div>
+            ) : (
+              driveFiles.map((file) => (
+                <div
+                  key={file.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#2e333d] bg-[#20232a] px-3.5 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-[#e4e7ee] truncate">{file.name}</div>
+                    <div className="text-[11px] font-mono text-[#8890a0]">
+                      {(file.size / 1024).toFixed(1)} KB
+                      {file.modifiedTime ? ` · ${timeAgo(file.modifiedTime)}` : ''}
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    className="btn-cv shrink-0 h-8 px-3 text-xs"
+                    disabled={importingFileId !== null}
+                    onClick={() => void importDriveBackup(file)}
+                  >
+                    {importingFileId === file.id ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      'Restaurar'
+                    )}
+                  </Button>
+                </div>
+              ))
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              className="border-[#2e333d] bg-transparent text-[#e4e7ee] hover:bg-[#282c35]"
+              onClick={() => setDriveImportOpen(false)}
+            >
+              Fechar
             </Button>
           </DialogFooter>
         </DialogContent>

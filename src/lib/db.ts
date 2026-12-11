@@ -1,7 +1,7 @@
 // Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '@/generated/prisma/client'
-import { applyDatabaseUrlDefaults, driverConnectionString } from '@/lib/db-url'
+import { applyDatabaseUrlDefaults, databaseSchema, driverConnectionString } from '@/lib/db-url'
 
 // v0.8: Supabase-ready connection — see src/lib/db-url.ts. Patches the URL
 // before the first client is constructed (sslmode / pgbouncer flags).
@@ -23,24 +23,28 @@ const globalForPrisma = globalThis as unknown as {
 }
 
 function createDb(): PrismaClient {
-  const adapter = new PrismaPg({
-    connectionString: driverConnectionString(process.env.DATABASE_URL),
-    max: 1,
-    // ── v0.10.1 pool hardening (production incident 2026-10-29) ──
-    // Symptom: functions running to exactly their duration limit (30 s)
-    // with requests never resolving. Cause: one stale pooled connection
-    // (pooler idle-drop without a FIN) wedged the instance's single
-    // connection — waiters queued forever because the pool had NO
-    // acquisition timeout. Bounds now make every failure fast instead of
-    // hanging: a timed-out request 502s, the v0.10 client retains + retries
-    // it, and retries are idempotent (DesignEvent (designId, eventId)
-    // unique). keepAlive lets the OS detect dead peers instead of parking
-    // queries on them forever.
-    connectionTimeoutMillis: 10_000, // pool-wait cap → error, never hang
-    idleTimeoutMillis: 30_000, // drop idle conns before the pooler does it dirty
-    keepAlive: true,
-    keepAliveInitialDelayMillis: 10_000,
-  })
+  const schema = databaseSchema(process.env.DATABASE_URL)
+  const adapter = new PrismaPg(
+    {
+      connectionString: driverConnectionString(process.env.DATABASE_URL),
+      max: 1,
+      // ── v0.10.1 pool hardening (production incident 2026-10-29) ──
+      // Symptom: functions running to exactly their duration limit (30 s)
+      // with requests never resolving. Cause: one stale pooled connection
+      // (pooler idle-drop without a FIN) wedged the instance's single
+      // connection — waiters queued forever because the pool had NO
+      // acquisition timeout. Bounds now make every failure fast instead of
+      // hanging: a timed-out request 502s, the v0.10 client retains + retries
+      // it, and retries are idempotent (DesignEvent (designId, eventId)
+      // unique). keepAlive lets the OS detect dead peers instead of parking
+      // queries on them forever.
+      connectionTimeoutMillis: 10_000, // pool-wait cap → error, never hang
+      idleTimeoutMillis: 30_000, // drop idle conns before the pooler does it dirty
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
+    },
+    schema !== 'public' ? { schema } : undefined,
+  )
   return new PrismaClient({
     adapter,
     // v0.8: keep production logs quiet (query logging is a dev aid and a

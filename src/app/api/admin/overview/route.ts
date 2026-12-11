@@ -1,6 +1,8 @@
 // Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { NextRequest, NextResponse } from 'next/server'
+import { Prisma } from '@/generated/prisma/client'
 import { db } from '@/lib/db'
+import { schemaTable } from '@/lib/db-url'
 import { requireAdmin, isAdminUser, adminSource } from '@/lib/admin/guard'
 import { providersSummary } from '@/lib/ai/provider'
 import { fillDays, sumSeries, dayKey, type DayPoint } from '@/lib/admin/series'
@@ -39,6 +41,11 @@ async function __canvix_get(req: NextRequest) {
     const since = new Date(Date.now() - (DAYS - 1) * 24 * 60 * 60 * 1000)
     const since7 = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000)
 
+    const trafficTable = Prisma.raw(schemaTable('TrafficStat'))
+    const dauTable = Prisma.raw(schemaTable('DailyActive'))
+    const userTable = Prisma.raw(schemaTable('User'))
+    const aiUsageTable = Prisma.raw(schemaTable('AIUsage'))
+    const userAiTable = Prisma.raw(schemaTable('UserAIProvider'))
     const [
       users,
       designs,
@@ -66,24 +73,24 @@ async function __canvix_get(req: NextRequest) {
       db.aIUsage.count(),
       db.session.count({ where: { expiresAt: { gt: new Date() } } }),
       db.$queryRaw<RawTrafficRow[]>`
-        SELECT "day", SUM("hits")::int AS hits FROM "TrafficStat"
+        SELECT "day", SUM("hits")::int AS hits FROM ${trafficTable}
         WHERE "day" >= ${since} GROUP BY "day" ORDER BY "day"`,
       db.$queryRaw<RawDayRow[]>`
-        SELECT "day", COUNT(*)::int AS n FROM "DailyActive"
+        SELECT "day", COUNT(*)::int AS n FROM ${dauTable}
         WHERE "day" >= ${since} GROUP BY "day" ORDER BY "day"`,
       db.$queryRaw<RawDayRow[]>`
-        SELECT date_trunc('day', "createdAt") AS day, COUNT(*)::int AS n FROM "User"
+        SELECT date_trunc('day', "createdAt") AS day, COUNT(*)::int AS n FROM ${userTable}
         WHERE "createdAt" >= ${since} GROUP BY 1 ORDER BY 1`,
       db.$queryRaw<RawAiDayRow[]>`
         SELECT date_trunc('day', "createdAt") AS day, COUNT(*)::int AS n,
           COUNT(*) FILTER (WHERE "ok")::int AS ok
-        FROM "AIUsage" WHERE "createdAt" >= ${since} GROUP BY 1 ORDER BY 1`,
+        FROM ${aiUsageTable} WHERE "createdAt" >= ${since} GROUP BY 1 ORDER BY 1`,
       db.$queryRaw<{ route: string; method: string; hits: number }[]>`
-        SELECT "route", "method", SUM("hits")::int AS hits FROM "TrafficStat"
+        SELECT "route", "method", SUM("hits")::int AS hits FROM ${trafficTable}
         WHERE "day" >= ${since7} GROUP BY "route", "method" ORDER BY 3 DESC LIMIT 10`,
       db.$queryRaw<{ feature: string; n: number; ok: number }[]>`
         SELECT "feature", COUNT(*)::int AS n, COUNT(*) FILTER (WHERE "ok")::int AS ok
-        FROM "AIUsage" WHERE "createdAt" >= ${since7} GROUP BY "feature" ORDER BY 2 DESC`,
+        FROM ${aiUsageTable} WHERE "createdAt" >= ${since7} GROUP BY "feature" ORDER BY 2 DESC`,
       db.user.findMany({
         orderBy: { createdAt: 'desc' },
         take: 10,
@@ -97,9 +104,9 @@ async function __canvix_get(req: NextRequest) {
       // Aggregate-only posture: usernames never ride along.
       db.$queryRaw<{ users: number; providers: number }[]>`
         SELECT COUNT(DISTINCT "userId")::int AS users, COUNT(*)::int AS providers
-        FROM "UserAIProvider"`,
+        FROM ${userAiTable}`,
       db.$queryRaw<{ slot: string; n: number }[]>`
-        SELECT s.slot, COUNT(*)::int AS n FROM "UserAIProvider" p,
+        SELECT s.slot, COUNT(*)::int AS n FROM ${userAiTable} p,
         unnest(ARRAY['text','vision','image','imageEdit','video']) AS s(slot)
         WHERE ',' || p.slots || ',' LIKE '%,' || s.slot || ',%'
         GROUP BY s.slot`,

@@ -7,6 +7,9 @@ import { getSessionUser } from '@/lib/auth/session'
 import { anonKeyHash, newAnonToken, readAnonToken, setAnonCookie } from '@/lib/auth/anon'
 import { canonicalMediaMime } from '@/lib/media/sniff'
 import { withLogging } from '@/lib/observability'
+import { schemaTable } from '@/lib/db-url'
+import { isSharedWorkspace } from '@/lib/workspace-mode'
+import { isDriveConfigured } from '@/lib/drive/client'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -35,9 +38,14 @@ const MAX_MEDIA_MB = Math.max(1, Number(process.env.CANVIX_MAX_MEDIA_MB ?? 32))
 // 2026-11-25 report (credit @hackchang) for the original vector.
 
 /** library quota — the bytes an attribution (account or anon cookie)
- *  may keep in the library. Self-hosters can raise it freely. */
-const QUOTA_MB = Math.max(8, Number(process.env.CANVIX_UPLOAD_QUOTA_MB ?? 256))
-const QUOTA_BYTES = QUOTA_MB * 1024 * 1024
+ *  may keep in the library. When Google Drive offload is active, default
+ *  raises to 2048 MB unless CANVIX_UPLOAD_QUOTA_MB overrides it. */
+function getQuotaMb(): number {
+  if (process.env.CANVIX_UPLOAD_QUOTA_MB !== undefined) {
+    return Math.max(8, Number(process.env.CANVIX_UPLOAD_QUOTA_MB))
+  }
+  return isDriveConfigured() ? 2048 : 256
+}
 
 async function __canvix_post(req: NextRequest) {
   if (!isSameOrigin(req)) return NextResponse.json(CSRF_REJECTED, { status: 403 })
@@ -73,10 +81,12 @@ async function __canvix_post(req: NextRequest) {
     }
 
     // ownership stamping mirrors designs: account id or anon cookie hash
-    const user = await getSessionUser(req)
-    const token = readAnonToken(req) ?? newAnonToken()
-    const ownerId = user?.id ?? null
-    const anonKey = user ? null : anonKeyHash(token)
+    // (or shared studio workspace when DESIGNPROD_SHARED_WORKSPACE=1)
+    const shared = isSharedWorkspace()
+    const user = shared ? null : await getSessionUser(req)
+    const token = shared ? null : (readAnonToken(req) ?? newAnonToken())
+    const ownerId = shared ? null : (user?.id ?? null)
+    const anonKey = shared || user || !token ? null : anonKeyHash(token)
 
     // lazy GC: abandoned (never finalized) uploads die after 24 h
     await db.media
@@ -86,19 +96,27 @@ async function __canvix_post(req: NextRequest) {
     // v0.14 (D1): quota — the attribution's kept-library bytes + this
     // upload must fit. In-flight (not yet finalized) rows count too, so
     // parallel uploads can't sail past the cap together.
-    const usedRows = await db.$queryRawUnsafe<{ used: bigint | number }[]>(
-      `SELECT COALESCE(SUM(size), 0)::bigint AS used FROM "Media"
-        WHERE ("keepInLibrary" = true OR "finalizedAt" IS NULL) AND (
-          ("ownerId" = $1 AND $1 IS NOT NULL) OR ("anonKey" = $2 AND $2 IS NOT NULL))`,
-      ownerId,
-      anonKey,
-    )
+    const mediaTable = schemaTable('Media')
+    const usedRows = shared
+      ? await db.$queryRawUnsafe<{ used: bigint | number }[]>(
+          `SELECT COALESCE(SUM(size), 0)::bigint AS used FROM ${mediaTable}
+            WHERE ("keepInLibrary" = true OR "finalizedAt" IS NULL) AND "ownerId" IS NULL`,
+        )
+      : await db.$queryRawUnsafe<{ used: bigint | number }[]>(
+          `SELECT COALESCE(SUM(size), 0)::bigint AS used FROM ${mediaTable}
+            WHERE ("keepInLibrary" = true OR "finalizedAt" IS NULL) AND (
+              ("ownerId" = $1 AND $1 IS NOT NULL) OR ("anonKey" = $2 AND $2 IS NOT NULL))`,
+          ownerId,
+          anonKey,
+        )
+    const quotaMb = getQuotaMb()
+    const quotaBytes = quotaMb * 1024 * 1024
     const used = Number(usedRows[0]?.used ?? 0)
-    if (used + Math.round(size) > QUOTA_BYTES) {
+    if (used + Math.round(size) > quotaBytes) {
       return NextResponse.json(
         {
-          error: `Uploads library is full (${(used / 1024 / 1024).toFixed(0)} of ${QUOTA_MB} MB used). Remove files from Uploads to free space.`,
-          quotaBytes: QUOTA_BYTES,
+          error: `Uploads library is full (${(used / 1024 / 1024).toFixed(0)} of ${quotaMb} MB used). Remove files from Uploads to free space.`,
+          quotaBytes,
           usedBytes: used,
         },
         { status: 413 },
@@ -118,7 +136,7 @@ async function __canvix_post(req: NextRequest) {
     })
 
     const res = NextResponse.json({ id: media.id, chunkSize: 3 * 1024 * 1024 }, { status: 201 })
-    if (!user) setAnonCookie(res, token)
+    if (!shared && !user && token) setAnonCookie(res, token)
     return res
   } catch (error) {
     console.error('[media/init] failed', error)

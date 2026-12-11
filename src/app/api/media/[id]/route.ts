@@ -7,6 +7,9 @@ import { anonKeyHash, readAnonToken } from '@/lib/auth/anon'
 import { getSessionUser } from '@/lib/auth/session'
 import { uploadBytesMatchMime, mayServeInline } from '@/lib/media/sniff'
 import { withLogging } from '@/lib/observability'
+import { schemaTable } from '@/lib/db-url'
+import { isSharedWorkspace } from '@/lib/workspace-mode'
+import { downloadDriveFile, isDriveConfigured, uploadBufferToDrive } from '@/lib/drive/client'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -45,11 +48,12 @@ async function callerAttribution(req: NextRequest): Promise<{ ownerId: string | 
   }
 }
 
-/** Attribution match — the caller must BE the row's owner. */
+/** Attribution match — the caller must BE the row's owner (or studio commons in shared mode). */
 function attributionMatches(
   caller: { ownerId: string | null; anonKey: string | null },
   row: { ownerId: string | null; anonKey: string | null },
 ): boolean {
+  if (isSharedWorkspace()) return row.ownerId === null
   if (caller.ownerId) return caller.ownerId === row.ownerId
   if (caller.anonKey) return row.anonKey !== null && caller.anonKey === row.anonKey
   return false
@@ -68,10 +72,11 @@ async function __canvix_patch(req: NextRequest, { params }: { params: Promise<{ 
     if (!chunk.length) return NextResponse.json({ error: 'Empty chunk.' }, { status: 400 })
     if (chunk.length > MAX_CHUNK) return NextResponse.json({ error: 'Chunk too large.' }, { status: 413 })
 
+    const mediaTable = schemaTable('Media')
     // v0.31: the uploader's attribution must match the row — a flat
     // 404 (no existence oracle) mirrors the library routes.
     const ownerRows = await db.$queryRawUnsafe<{ ownerId: string | null; anonKey: string | null }[]>(
-      `SELECT "ownerId", "anonKey" FROM "Media" WHERE id = $1 AND "finalizedAt" IS NULL`,
+      `SELECT "ownerId", "anonKey" FROM ${mediaTable} WHERE id = $1 AND "finalizedAt" IS NULL`,
       id,
     )
     if (!ownerRows.length || !attributionMatches(await callerAttribution(req), ownerRows[0]!)) {
@@ -81,7 +86,7 @@ async function __canvix_patch(req: NextRequest, { params }: { params: Promise<{ 
     // offset-guarded append: the UPDATE only lands when the stored length
     // matches — a replayed/racing chunk is rejected instead of interleaved
     const updated = await db.$executeRawUnsafe(
-      `UPDATE "Media" SET bytes = bytes || $1 WHERE id = $2 AND "finalizedAt" IS NULL AND octet_length(bytes) = $3`,
+      `UPDATE ${mediaTable} SET bytes = bytes || $1 WHERE id = $2 AND "finalizedAt" IS NULL AND octet_length(bytes) = $3`,
       Buffer.from(chunk),
       id,
       Math.round(offset),
@@ -90,7 +95,7 @@ async function __canvix_patch(req: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: 'Offset mismatch — restart the upload.' }, { status: 409 })
     }
     const len = await db.$queryRawUnsafe<{ len: number }[]>(
-      `SELECT octet_length(bytes)::int AS len FROM "Media" WHERE id = $1`,
+      `SELECT octet_length(bytes)::int AS len FROM ${mediaTable} WHERE id = $1`,
       id,
     )
     return NextResponse.json({ size: len[0]?.len ?? offset + chunk.length })
@@ -110,8 +115,9 @@ async function __canvix_put(req: NextRequest, { params }: { params: Promise<{ id
     if (!Number.isFinite(expected) || expected <= 0) {
       return NextResponse.json({ error: 'Bad expectedSize.' }, { status: 400 })
     }
+    const mediaTable = schemaTable('Media')
     const rows = await db.$queryRawUnsafe<{ len: number }[]>(
-      `SELECT octet_length(bytes)::int AS len FROM "Media" WHERE id = $1 AND "finalizedAt" IS NULL`,
+      `SELECT octet_length(bytes)::int AS len FROM ${mediaTable} WHERE id = $1 AND "finalizedAt" IS NULL`,
       id,
     )
     if (!rows.length) return NextResponse.json({ error: 'Not found or already finalized.' }, { status: 404 })
@@ -126,9 +132,9 @@ async function __canvix_put(req: NextRequest, { params }: { params: Promise<{ id
     // one user's uploads can't be probed through another's), then keep
     // the row in the persistent uploads library.
     const byteRows = await db.$queryRawUnsafe<
-      { bytes: Buffer; mime: string; ownerId: string | null; anonKey: string | null }[]
+      { bytes: Buffer; mime: string; name?: string | null; ownerId: string | null; anonKey: string | null }[]
     >(
-      `SELECT bytes, mime, "ownerId", "anonKey" FROM "Media" WHERE id = $1 AND "finalizedAt" IS NULL`,
+      `SELECT bytes, mime, name, "ownerId", "anonKey" FROM ${mediaTable} WHERE id = $1 AND "finalizedAt" IS NULL`,
       id,
     )
     if (!byteRows.length) return NextResponse.json({ error: 'Not found or already finalized.' }, { status: 404 })
@@ -153,21 +159,55 @@ async function __canvix_put(req: NextRequest, { params }: { params: Promise<{ id
 
     const contentHash = createHash('sha256').update(byteRows[0].bytes).digest('hex')
 
-    const dupe = await db.$queryRawUnsafe<{ id: string }[]>(
-      `SELECT id FROM "Media"
-        WHERE "contentHash" = $1 AND "finalizedAt" IS NOT NULL AND id != $2 AND (
-          ("ownerId" = $3 AND $3 IS NOT NULL) OR ("anonKey" = $4 AND $4 IS NOT NULL))
-        ORDER BY "createdAt" ASC LIMIT 1`,
-      contentHash,
-      id,
-      ownerId,
-      anonKey,
-    )
+    const shared = isSharedWorkspace()
+    const dupe = shared
+      ? await db.$queryRawUnsafe<{ id: string }[]>(
+          `SELECT id FROM ${mediaTable}
+            WHERE "contentHash" = $1 AND "finalizedAt" IS NOT NULL AND id != $2 AND "ownerId" IS NULL
+            ORDER BY "createdAt" ASC LIMIT 1`,
+          contentHash,
+          id,
+        )
+      : await db.$queryRawUnsafe<{ id: string }[]>(
+          `SELECT id FROM ${mediaTable}
+            WHERE "contentHash" = $1 AND "finalizedAt" IS NOT NULL AND id != $2 AND (
+              ("ownerId" = $3 AND $3 IS NOT NULL) OR ("anonKey" = $4 AND $4 IS NOT NULL))
+            ORDER BY "createdAt" ASC LIMIT 1`,
+          contentHash,
+          id,
+          ownerId,
+          anonKey,
+        )
     if (dupe.length) {
       // identical bytes already in this attribution's library — the new
       // row is redundant: point the caller at the old id and drop it
       await db.media.delete({ where: { id } }).catch(() => { /* already gone */ })
       return NextResponse.json({ id: dupe[0].id, deduplicated: true })
+    }
+
+    if (isDriveConfigured()) {
+      try {
+        const uploaded = await uploadBufferToDrive({
+          name: `${id}-${byteRows[0].name || 'media'}`,
+          mimeType: byteRows[0].mime,
+          bytes: new Uint8Array(byteRows[0].bytes),
+          category: 'media',
+        })
+        await db.media.update({
+          where: { id },
+          data: {
+            finalizedAt: new Date(),
+            contentHash,
+            keepInLibrary: true,
+            storageProvider: 'gdrive',
+            driveFileId: uploaded.id,
+            bytes: new Uint8Array(0),
+          },
+        })
+        return NextResponse.json({ id, storageProvider: 'gdrive', driveFileId: uploaded.id })
+      } catch (driveErr) {
+        console.warn('[media/finalize] Drive offload failed, keeping bytes in Postgres:', driveErr)
+      }
     }
 
     await db.media.update({
@@ -194,13 +234,48 @@ async function __canvix_put(req: NextRequest, { params }: { params: Promise<{ id
 async function __canvix_get(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   try {
-    const rows = await db.$queryRawUnsafe<{ bytes: Buffer; mime: string }[]>(
-      `SELECT bytes, mime FROM "Media" WHERE id = $1 AND "finalizedAt" IS NOT NULL`,
+    const mediaTable = schemaTable('Media')
+    const rows = await db.$queryRawUnsafe<
+      {
+        bytes: Buffer
+        mime: string
+        size?: number
+        storageProvider?: string | null
+        driveFileId?: string | null
+      }[]
+    >(
+      `SELECT CASE WHEN "storageProvider" = 'gdrive' THEN ''::bytea ELSE bytes END AS bytes, mime, size, "storageProvider", "driveFileId"
+         FROM ${mediaTable} WHERE id = $1 AND "finalizedAt" IS NOT NULL`,
       id,
     )
     if (!rows.length) return new Response('Not found', { status: 404 })
-    const buf = rows[0].bytes
     const storedMime = rows[0].mime || 'application/octet-stream'
+    const range = req.headers.get('range')
+
+    if (rows[0].storageProvider === 'gdrive' && rows[0].driveFileId) {
+      const driveRes = await downloadDriveFile(rows[0].driveFileId, range)
+      const inline =
+        driveRes.status === 206
+          ? Boolean(storedMime && !storedMime.includes('svg') && !storedMime.includes('html') && !storedMime.includes('xml'))
+          : mayServeInline(driveRes.bytes, storedMime)
+      const contentType = inline ? storedMime : 'application/octet-stream'
+      const hardening: Record<string, string> = inline
+        ? MEDIA_SECURITY_HEADERS
+        : { ...MEDIA_SECURITY_HEADERS, 'Content-Disposition': 'attachment' }
+      return new Response(new Uint8Array(driveRes.bytes), {
+        status: driveRes.status,
+        headers: {
+          'Content-Type': contentType,
+          'Content-Length': String(driveRes.bytes.byteLength),
+          ...(driveRes.contentRange ? { 'Content-Range': driveRes.contentRange } : {}),
+          'Accept-Ranges': 'bytes',
+          'Cache-Control': 'public, max-age=31536000, immutable',
+          ...hardening,
+        },
+      })
+    }
+
+    const buf = rows[0].bytes
     const total = buf.length
 
     // inline only what the bytes prove to be; everything else is an
@@ -212,7 +287,6 @@ async function __canvix_get(req: NextRequest, { params }: { params: Promise<{ id
       ? MEDIA_SECURITY_HEADERS
       : { ...MEDIA_SECURITY_HEADERS, 'Content-Disposition': 'attachment' }
 
-    const range = req.headers.get('range')
     if (range) {
       const m = /bytes=(\d*)-(\d*)/.exec(range)
       if (m) {

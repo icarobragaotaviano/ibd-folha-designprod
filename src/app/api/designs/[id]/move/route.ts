@@ -7,6 +7,8 @@ import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 import { getSessionUser } from '@/lib/auth/session'
 import { anonKeyHash, readAnonToken } from '@/lib/auth/anon'
 import { withLogging } from '@/lib/observability'
+import { schemaTable } from '@/lib/db-url'
+import { isSharedWorkspace } from '@/lib/workspace-mode'
 
 export const runtime = 'nodejs'
 
@@ -46,23 +48,32 @@ async function __canvix_post(req: NextRequest, { params }: { params: Promise<{ i
       return NextResponse.json({ error: 'folderId must be a folder id or null.' }, { status: 400 })
     }
 
-    // the target folder must be the caller's own
-    const user = await getSessionUser(req)
-    const token = readAnonToken(req)
-    const ownerId = user?.id ?? null
-    const anonKey = user ? null : token ? anonKeyHash(token) : null
-    if (!ownerId && !anonKey) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    const folderTable = schemaTable('Folder')
+    if (isSharedWorkspace()) {
+      const owned = await db.$queryRawUnsafe<{ id: string }[]>(
+        `SELECT id FROM ${folderTable} WHERE id = $1`,
+        body.folderId,
+      )
+      if (owned.length === 0) return NextResponse.json({ error: 'Folder not found' }, { status: 404 })
+    } else {
+      // the target folder must be the caller's own
+      const user = await getSessionUser(req)
+      const token = readAnonToken(req)
+      const ownerId = user?.id ?? null
+      const anonKey = user ? null : token ? anonKeyHash(token) : null
+      if (!ownerId && !anonKey) {
+        return NextResponse.json({ error: 'Not found' }, { status: 404 })
+      }
+      const owned = await db.$queryRawUnsafe<{ id: string }[]>(
+        `SELECT id FROM ${folderTable}
+          WHERE id = $1 AND (
+            ("ownerId" = $2 AND $2 IS NOT NULL) OR ("anonKey" = $3 AND $3 IS NOT NULL))`,
+        body.folderId,
+        ownerId,
+        anonKey,
+      )
+      if (owned.length === 0) return NextResponse.json({ error: 'Folder not found' }, { status: 404 })
     }
-    const owned = await db.$queryRawUnsafe<{ id: string }[]>(
-      `SELECT id FROM "Folder"
-        WHERE id = $1 AND (
-          ("ownerId" = $2 AND $2 IS NOT NULL) OR ("anonKey" = $3 AND $3 IS NOT NULL))`,
-      body.folderId,
-      ownerId,
-      anonKey,
-    )
-    if (owned.length === 0) return NextResponse.json({ error: 'Folder not found' }, { status: 404 })
 
     await db.design.update({ where: { id }, data: { folderId: body.folderId } })
     return NextResponse.json({ ok: true, folderId: body.folderId })

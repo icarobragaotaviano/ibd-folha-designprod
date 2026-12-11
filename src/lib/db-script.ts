@@ -13,16 +13,20 @@
 
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../generated/prisma/client'
-import { driverConnectionString, normalizeDatabaseUrl } from './db-url'
+import { databaseSchema, driverConnectionString, normalizeDatabaseUrl } from './db-url'
 
 export function createScriptClient(rawUrl?: string): PrismaClient {
   // keep the env var normalized too — anything constructed later in the
   // same process (e.g. prisma CLI helpers) sees the Supabase-safe URL
   process.env.DATABASE_URL = normalizeDatabaseUrl(process.env.DATABASE_URL)
   const url = rawUrl ?? process.env.DATABASE_URL
-  const adapter = new PrismaPg({
-    connectionString: driverConnectionString(url),
-    max: 1,
-  })
+  const schema = databaseSchema(url)
+  const adapter = new PrismaPg(
+    {
+      connectionString: driverConnectionString(url),
+      max: 1,
+    },
+    schema !== 'public' ? { schema } : undefined,
+  )
   return new PrismaClient({ adapter, log: ['error'] })
 }
