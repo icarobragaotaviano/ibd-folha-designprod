@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Download, HardDriveUpload, Loader2, Printer, Ruler, Sparkles, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Download, HardDriveUpload, Loader2, Printer, Ruler, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
 import { useEditorStore } from '@/store/editor-store'
 import {
   checkCanvasImagesDpi,
@@ -34,6 +34,7 @@ const QUICK_PRINT_PRESETS = [
 export function PrintImpositionPanel() {
   const printSpec = useEditorStore((s) => s.printSpec)
   const setPrintSpec = useEditorStore((s) => s.setPrintSpec)
+  const setPanel = useEditorStore((s) => s.setPanel)
   const enablePrintMode = useEditorStore((s) => s.enablePrintMode)
   const disablePrintMode = useEditorStore((s) => s.disablePrintMode)
   const designName = useEditorStore((s) => s.designName)
@@ -667,6 +668,14 @@ export function PrintImpositionPanel() {
                 ))}
             </ul>
           )}
+          <button
+            type="button"
+            onClick={() => setPanel('preflight')}
+            className="w-full mt-2 h-8 rounded bg-[#20232a] border border-[#2e333d] hover:border-[#f0c419] text-[11px] font-semibold text-[#e4e7ee] flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <ShieldCheck size={13} className="text-[#f0c419]" />
+            Abrir Preflight Categorizado (v1.1)
+          </button>
         </div>
 
         {/* Export CTA */}

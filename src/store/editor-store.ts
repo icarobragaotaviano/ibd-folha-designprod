@@ -45,6 +45,7 @@ export type PanelId =
   | 'projects'
   | 'apps'
   | 'print'
+  | 'preflight'
   | 'background'
   | 'layers'
   | null

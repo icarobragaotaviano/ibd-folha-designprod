@@ -2,6 +2,7 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import Link from 'next/link'
 import {
   Search,
   Plus,
@@ -31,6 +32,7 @@ import {
   Upload,
   Tag,
   Ruler,
+  ShieldCheck,
 } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { useEditorStore } from '@/store/editor-store'
@@ -682,6 +684,17 @@ export function Dashboard() {
                 e.target.value = ''
               }}
             />
+            <Button
+              size="sm"
+              variant="outline"
+              asChild
+              className="rounded-lg px-3 gap-1.5 h-10 border-[#2e333d] bg-[#20232a] text-[#e4e7ee] hover:border-[#f0c419] hover:bg-[#282c35] hover:text-white"
+            >
+              <Link href="/preflight">
+                <ShieldCheck size={15} className="text-[#f0c419]" />
+                <span className="hidden sm:inline">Preflight</span>
+              </Link>
+            </Button>
             <Button
               size="sm"
               variant="outline"

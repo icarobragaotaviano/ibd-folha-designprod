@@ -19,6 +19,7 @@ import { UploadsPanel } from './panels/UploadsPanel'
 import { ToolsPanel } from './panels/ToolsPanel'
 import { ProjectsPanel } from './panels/ProjectsPanel'
 import { PrintImpositionPanel } from './panels/PrintImpositionPanel'
+import { PreflightPanel } from './panels/PreflightPanel'
 import { BackgroundPanel } from './panels/BackgroundPanel'
 import { LayersPanel } from './panels/LayersPanel'
 import { captureThumbnail, canvasBridge } from './canvas/canvas-bridge'
@@ -42,6 +43,7 @@ const PANEL_TITLES: Partial<Record<Exclude<PanelId, null>, string>> = {
   tools: 'Ferramentas & Guias',
   projects: 'Projetos',
   print: 'Imposição & Pré-Impressão',
+  preflight: 'Preflight Categorizado',
   background: 'Fundo',
   layers: 'Camadas',
 }
@@ -433,6 +435,7 @@ export default function Editor() {
   const renderPanel = () => {
     switch (panel) {
       case 'print': return <PrintImpositionPanel />
+      case 'preflight': return <PreflightPanel />
       case 'elements': return <ElementsPanel />
       case 'text': return <TextPanel />
       case 'uploads': return <UploadsPanel />

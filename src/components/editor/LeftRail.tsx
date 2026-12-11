@@ -1,13 +1,14 @@
 // Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
-import { Printer, Shapes, Type, Upload, Wrench, FolderOpen, Layers } from 'lucide-react'
+import { Printer, ShieldCheck, Shapes, Type, Upload, Wrench, FolderOpen, Layers } from 'lucide-react'
 import { useEditorStore, type PanelId } from '@/store/editor-store'
 import { cn } from '@/lib/utils'
 import { Tip } from './tooltip'
 
 const PANELS: { id: Exclude<PanelId, null>; label: string; icon: typeof Printer }[] = [
   { id: 'print', label: 'Imposição', icon: Printer },
+  { id: 'preflight', label: 'Preflight', icon: ShieldCheck },
   { id: 'elements', label: 'Elementos', icon: Shapes },
   { id: 'text', label: 'Texto', icon: Type },
   { id: 'uploads', label: 'Importar', icon: Upload },
