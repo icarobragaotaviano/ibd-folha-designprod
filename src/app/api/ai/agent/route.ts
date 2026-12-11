@@ -26,7 +26,7 @@ import { getDesignProvenance } from '@/lib/design-provenance'
 import { db } from '@/lib/db'
 
 export const runtime = 'nodejs'
-export const maxDuration = 800
+export const maxDuration = 300
 
 // ─────────────────────────────────────────────────────────────
 // POST /api/ai/agent — the design agent (v0.28).
