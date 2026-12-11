@@ -1,0 +1,17 @@
+IBD Ferramentas - Painel Universal + Barra de Icones para CorelDRAW (v0.1.0)
+Compativel com QUALQUER versao do CorelDRAW (X3 a 2025+, 32 e 64 bits).
+
+MODO RAPIDO (recomendado - zero VBA necessario):
+1. Extraia este ZIP e execute "Instalar-CorelDRAW.bat".
+2. O painel IBD abre automaticamente encaixado na borda do CorelDRAW (igual ao painel do Illustrator)
+   e cria um atalho "IBD Painel - CorelDRAW" na Area de Trabalho.
+3. Nele voce tem busca, favoritos, mostrar/ocultar funcoes, papeis Nobel/ISO, pecas comuns, margem, cotas e contorno.
+
+MODO BARRA FIXA DENTRO DO CORELDRAW (opcional):
+1. No CorelDRAW, abra o editor VBA (Alt + F11).
+2. Clique direito em GlobalMacros > Importar Arquivo... e importe:
+   - Todos os arquivos .bas da pasta scripts\
+   - IBD_PainelCorel.bas
+   - IBD_InstalarBarraFerramentas.bas
+3. Execute a macro GlobalMacros.IBD_BarraFerramentas.InstalarBarraIBD (F5).
+4. A barra "IBD Ferramentas" aparecera no topo do CorelDRAW com o botao "Painel IBD" + todos os iconezinhos!

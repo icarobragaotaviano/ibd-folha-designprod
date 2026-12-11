@@ -1,0 +1,136 @@
+{
+  "$schema": "../../../tools/schema/actions.schema.json",
+  "actions": {
+    "ibd-producao": {
+      "titulo": "Kit completo de actions (9 rotinas)",
+      "descricao": "Pacote único (.atn) reunindo todas as 9 rotinas rápidas de produção no Photoshop: 150 DPI, vínculos, sangria, placeholder, JPEG, PNG e fechamento PDF.",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "kit",
+        "producao",
+        "arte-final",
+        "lote",
+        "fechamento"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    "150-dpi": {
+      "titulo": "Converter resolução para 150 DPI",
+      "descricao": "Converte a resolução do documento para 150 DPI mantendo dimensões proporcionais e interpolação automática, ideal para grandes formatos e provas.",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "resolucao",
+        "dpi",
+        "imagem",
+        "producao"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    "atualizar-vinculos": {
+      "titulo": "Atualizar vínculos inteligentes",
+      "descricao": "Atualiza automaticamente todos os Smart Objects vinculados que foram modificados no disco e salva o documento em seguida.",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "smart-object",
+        "vinculos",
+        "atualizar",
+        "producao"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    "sangria-canvas": {
+      "titulo": "Adicionar sangria rápida na tela",
+      "descricao": "Expande a tela de pintura uniformemente nas quatro bordas usando a cor de fundo para criar margem rápida de sangria sem gerar guias.",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "sangria",
+        "canvas",
+        "arte-final",
+        "corte"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    "place-holder": {
+      "titulo": "Inserir placeholder de produto",
+      "descricao": "Cria demarcador visual padronizado com fundo, elipse e rótulo 'IMAGEM' para acelerar a diagramação de encartes e tabloides de ofertas.",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "placeholder",
+        "diagramacao",
+        "ofertas",
+        "layout"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    "revincular": {
+      "titulo": "Substituir e revincular objeto inteligente",
+      "descricao": "Abre o fluxo rápido para substituir o arquivo externo vinculado ao Smart Object selecionado e salvar o documento atualizado.",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "smart-object",
+        "vinculos",
+        "revincular"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    "exportar-jpeg-impressao": {
+      "titulo": "Exportar cópia JPEG para impressão",
+      "descricao": "Achata e exporta rapidamente uma cópia JPEG de alta qualidade para impressão digital, prova física e conferência gráfica.",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "export",
+        "jpeg",
+        "impressao",
+        "arte-final"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    "exportar-png": {
+      "titulo": "Exportar PNG com transparência",
+      "descricao": "Exporta o documento em formato PNG otimizado preservando o canal alfa de transparência para mídias digitais e sobreposições.",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "export",
+        "png",
+        "transparencia",
+        "web"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    "salvar-pdf-x1a": {
+      "titulo": "Salvar PDF X-1a para gráfica",
+      "descricao": "Gera PDF normatizado no padrão PDF/X-1a:2001 em perfil CMYK para envio direto e seguro a gráficas comerciais e offset.",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "pdf",
+        "pdfx1a",
+        "cmyk",
+        "grafica",
+        "fechamento"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    "salvar-pdf-leitura": {
+      "titulo": "Salvar PDF leve para aprovação",
+      "descricao": "Gera uma cópia PDF compactada e leve para envio rápido por WhatsApp ou e-mail durante a aprovação com o cliente.",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "pdf",
+        "aprovacao",
+        "baixa",
+        "leitura"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    }
+  }
+}

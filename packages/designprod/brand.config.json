@@ -1,0 +1,23 @@
+{
+  "$schema": "./tools/schema/brand.schema.json",
+  "id": "ibd",
+  "nome": "IBD",
+  "nomeCompleto": "Ícaro Braga Design",
+  "prefixoNamespace": "IBD",
+  "autor": "Ícaro Braga",
+  "site": "",
+  "suporte": "",
+  "cores": {
+    "fundo": "#181a1f",
+    "superficie": "#20232a",
+    "texto": "#e4e7ee",
+    "textoSecundario": "#b6bcc8",
+    "acento": "#f0c419",
+    "acentoTexto": "#16181d",
+    "borda": "#3a404d",
+    "erro": "#f29ca6",
+    "sucesso": "#52b788"
+  },
+  "menuScripts": "IBD",
+  "versao": "0.1.0"
+}

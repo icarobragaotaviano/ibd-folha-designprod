@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  guarda-versao:
+    name: Validar linha de corte e branch main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Bloquear branches legadas e versões anteriores à linha de corte
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          CORTE_BASE="37bf5014f64f14d84af8a1395bf1658987399b06"
+          BRANCH_ATUAL="${HEAD_REF:-$REF_NAME}"
+
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$BASE_REF" != "main" ]; then
+            echo "::error::Pull Requests devem apontar exclusivamente para a branch main (alvo recebido: $BASE_REF)."
+            exit 1
+          fi
+
+          case "$BRANCH_ATUAL" in
+            codex/*|claude/*|nobel/bancada-instalavel|projeto/nobel-apps-producao)
+              echo "::error::Branch legada bloqueada ($BRANCH_ATUAL). Apenas alterações novas a partir de main após baseline-main-2026-12-01 são válidas."
+              exit 1
+              ;;
+          esac
+
+          if ! git merge-base --is-ancestor "$CORTE_BASE" HEAD; then
+            echo "::error::Este commit não descende do ponto consolidado em main ($CORTE_BASE). Alterações anteriores à linha de corte não são aceitas."
+            exit 1
+          fi
+
+          if git rev-parse --verify -q refs/tags/baseline-main-2026-12-01 >/dev/null; then
+            if ! git merge-base --is-ancestor refs/tags/baseline-main-2026-12-01 HEAD; then
+              echo "::error::Este commit não descende da tag baseline-main-2026-12-01. Atualize a partir da main atual."
+              exit 1
+            fi
+          fi
+
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Validar estrutura e testar guias, sangria e auto layout
+        run: npm test
+
+      - name: Gerar a vitrine do catálogo
+        run: npm run build:site
+
+      - name: Conferir se o catálogo está sincronizado
+        run: |
+          npm run catalog
+          git diff --exit-code catalog.json plugins/photoshop-uxp/src/catalog.json plugins/indesign-uxp/src/catalog.json plugins/adobe-cep/catalog.json plugins/adobe-cep/catalog.js

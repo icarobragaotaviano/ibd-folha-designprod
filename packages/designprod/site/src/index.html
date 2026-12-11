@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{MARCA}} — DesignProd</title>
+    <meta name="description" content="Aplicativos online e ferramentas de desktop do estúdio {{NOME_COMPLETO}}." />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#181a1f" />
+    <link rel="icon" href="data:image/svg+xml,{{FAVICON}}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;family=Material+Symbols+Outlined&amp;icon_names=apps,bookmark,code,download,grid_view,install_desktop,menu_book,search,star,view_list&amp;display=swap" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="/ibd-theme.css" />
+  </head>
+  <body>
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <header class="topo topbar">
+      <div class="topbar-inner">
+        <div class="brand-group">
+          <a class="brand topo-marca" href="./" aria-label="DesignProd — Ferramentas de produção IBD">
+            <span class="brand-mark ibd-mark" aria-hidden="true">ib<span class="brand-dot ibd-dot">.</span></span>
+            <span class="brand-text">
+              <h1 class="brand-name">designprod<span class="brand-dot ibd-dot">.</span></h1>
+              <span class="brand-sub subtitulo">FERRAMENTAS DE PRODUÇÃO · IBD</span>
+            </span>
+          </a>
+          <span class="version">v{{VERSAO}} · suite</span>
+        </div>
+        <nav class="navegacao suite-switcher" aria-label="Área de trabalho">
+          <button type="button" id="abrir-biblioteca" class="suite-tab" aria-pressed="true" aria-controls="biblioteca">Ferramentas</button>
+          <button type="button" id="abrir-favoritos" class="suite-tab" aria-pressed="false" aria-controls="favoritos">Favoritos <span class="aba-contador" id="contador-favoritos">0</span></button>
+          <a class="suite-tab" href="/scripts/">Scripts</a>
+          <a class="suite-tab" href="/tutoriais/">Tutoriais</a>
+          <button type="button" id="abrir-instalacao" class="suite-tab" aria-pressed="false" aria-controls="instalacao">Instalação</button>
+        </nav>
+        <nav class="topo-acoes" id="acoes-repo" aria-label="Repositório"></nav>
+        <div class="ibd-launcher-slot" data-ibd-launcher="ibd-designprod"></div>
+      </div>
+    </header>
+
+    <div class="barra-opcoes">
+      <div class="campo-busca">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+        <input id="busca" type="search" autocomplete="off" placeholder="Buscar ferramentas" aria-label="Buscar ferramentas" aria-keyshortcuts="/" />
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <span class="contexto" id="contexto">Todos os aplicativos</span>
+      <button type="button" id="limpar-filtros" class="botao secundario limpar-filtros-btn" hidden>Limpar filtros</button>
+      <div class="modos" role="group" aria-label="Visualização das ferramentas">
+        <button type="button" id="modo-grade" aria-label="Exibir em grade" title="Exibir em grade" aria-pressed="true">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="5" height="5"/><rect x="12" y="3" width="5" height="5"/><rect x="3" y="12" width="5" height="5"/><rect x="12" y="12" width="5" height="5"/></svg>
+        </button>
+        <button type="button" id="modo-lista" aria-label="Exibir em lista" title="Exibir em lista" aria-pressed="false">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 4h10M7 10h10M7 16h10M3 4h1M3 10h1M3 16h1"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="area-trabalho">
+      <aside class="lateral" aria-label="Biblioteca">
+        <h2 class="titulo-painel">Biblioteca</h2>
+        <div class="rotulo-secao">Aplicativos</div>
+        <div class="plataformas" role="group" aria-label="Plataforma"><button type="button" data-plataforma="todas" aria-pressed="true">Todas</button><button type="button" data-plataforma="online" aria-pressed="false">Online</button><button type="button" data-plataforma="desktop" aria-pressed="false">Desktop</button></div><div class="filtros" id="filtros" role="group" aria-label="Filtrar por aplicativo"></div>
+        <div class="lateral-nota">
+          <span class="indicador" aria-hidden="true"></span>
+          <span>Ferramentas do estúdio<br/><small>{{NOME_COMPLETO}}</small></span>
+        </div>
+      </aside>
+
+      <main class="conteudo" id="conteudo" tabindex="-1">
+        <section class="biblioteca" id="biblioteca" aria-labelledby="titulo-biblioteca">
+          <div class="cabecalho-painel">
+            <h2 id="titulo-biblioteca">Todas as ferramentas</h2>
+            <span id="resultados"></span>
+          </div>
+          <div class="area-catalogo">
+            <div class="grade" id="lista" tabindex="-1" aria-label="Ferramentas disponíveis"></div>
+          </div>
+        </section>
+        <section class="favoritos" id="favoritos" aria-labelledby="titulo-favoritos" hidden>
+          <div class="cabecalho-painel">
+            <h2 id="titulo-favoritos">Favoritos</h2>
+            <div class="favoritos-acoes">
+              <span id="resultados-favoritos"></span>
+              <button type="button" id="empacotar-favoritos" class="botao" hidden>Gerar plugin dos favoritos</button>
+              <button type="button" id="limpar-favoritos" class="botao secundario" hidden>Limpar favoritos</button>
+            </div>
+          </div>
+          <div class="area-catalogo">
+            <div class="grade" id="lista-favoritos" tabindex="-1" aria-label="Ferramentas favoritadas"></div>
+          </div>
+        </section>
+    <section class="instalar" id="instalacao" aria-labelledby="titulo-instalacao" hidden>
+      <h2 id="titulo-instalacao">Instalação</h2>
+      <div class="instalar-grade">
+        <article>
+          <h3>O jeito recomendado</h3>
+          <p>
+            Clone o repositório e deixe o instalador gravar os lançadores nos menus dos apps.
+            Editar um script aqui já vale na próxima execução dentro do Adobe.
+          </p>
+          <pre><code>git clone {{CLONE}}
+cd ibd-designprod
+npm run install:dev</code></pre>
+        </article>
+        <article>
+          <h3>Uma ferramenta só</h3>
+          <p>
+            O botão <strong>Baixar</strong> de cada cartão entrega o arquivo pronto:
+            <code>.jsx</code> independente para Adobe (<em>Arquivo&nbsp;&gt;&nbsp;Scripts&nbsp;&gt;&nbsp;Procurar</em>),
+            <code>.bas</code> para CorelDRAW (<em>Alt&nbsp;+&nbsp;F11&nbsp;&gt;&nbsp;Importar Arquivo</em> em GlobalMacros) e
+            <code>.js</code> para Affinity (3.3+) ou painel Scripts do TraceDraw.
+          </p>
+          <p>
+            Para deixar no menu da Adobe, <strong>cole o <code>.jsx</code> na pasta de scripts</strong> do
+            respectivo aplicativo e reinicie.
+          </p>
+          <pre><code>Adobe macOS: /Applications/Adobe [App]/Presets/Scripts/
+Adobe Win:   C:\Program Files\Adobe\Adobe [App]\Presets\Scripts\
+CorelDRAW:   Editor VBA (Alt + F11) > GlobalMacros > Importar .bas
+Affinity:    Janela > Scripts (Scripting Studio Beta 3.3+)
+TraceDraw:   Painel Scripts (JS) ou Macro Manager (.bas)</code></pre>
+        </article>
+        <article>
+          <h3>Painel dentro do Photoshop</h3>
+          <p>
+            O plugin UXP mostra esta mesma lista dentro do app, sem sair para o menu de scripts.
+            O pacote é montado a cada publicação, então vem sempre com as ferramentas acima.
+          </p>
+          <div id="baixar-painel"></div>
+
+          <details class="passos">
+            <summary>Como instalar no Photoshop</summary>
+
+            <h4>Pelo Creative Cloud — arquivo <code>.ccx</code></h4>
+            <ol>
+              <li>
+                Guarde o <code>.ccx</code> <strong>no mesmo drive</strong> onde o Photoshop
+                está instalado: o instalador procura só no drive em que o arquivo estiver.
+              </li>
+              <li>
+                Dê um duplo clique. Se não acontecer nada, clique com o botão direito e use
+                <em>Abrir com&nbsp;&gt;&nbsp;Unified Plugin Installer Agent</em>.
+              </li>
+              <li>O painel passa a aparecer no menu <em>Plugins</em> do Photoshop.</li>
+            </ol>
+
+            <h4>Pela linha de comando — arquivo <code>.ccx</code></h4>
+            <p class="miudo">
+              Instala sem abrir o Creative Cloud nem o UDT. Precisa do aplicativo
+              Creative Cloud 5.7 ou mais novo instalado.
+            </p>
+            <pre><code>macOS
+"/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app/Contents/MacOS/UnifiedPluginInstallerAgent" --install /caminho/do/arquivo.ccx
+
+Windows
+"C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install C:\caminho\do\arquivo.ccx</code></pre>
+
+            <h4>Pelo UXP Developer Tool — arquivo <code>.zip</code></h4>
+            <p class="miudo">
+              É o caminho para usar quando o Creative Cloud recusa o pacote por ele não ser assinado.
+            </p>
+            <ol>
+              <li>
+                No Photoshop, abra <em>Preferências&nbsp;&gt;&nbsp;Plugins</em> e marque
+                <strong>Ativar modo de desenvolvedor</strong>. No Windows o caminho é
+                <em>Editar&nbsp;&gt;&nbsp;Preferências&nbsp;&gt;&nbsp;Plugins</em>. Reinicie o Photoshop.
+              </li>
+              <li>
+                Instale o <strong>Adobe UXP Developer Tool</strong> pelo aplicativo
+                Creative Cloud no seu computador.
+              </li>
+              <li>
+                Descompacte o <code>.zip</code> numa pasta definitiva — o UDT aponta para ela,
+                e apagar a pasta tira o painel do Photoshop.
+              </li>
+              <li>
+                No UDT, clique em <em>Add Plugin</em> e escolha o <code>manifest.json</code>
+                que está na raiz da pasta descompactada.
+              </li>
+              <li>Na linha do plugin, abra <em>Actions</em> e escolha <strong>Load</strong>.</li>
+              <li>O painel abre no Photoshop. Se você fechar, reabra pelo menu <em>Plugins</em>.</li>
+            </ol>
+            <p class="miudo">
+              Se o painel não estiver lá depois de reiniciar o Photoshop, carregue de novo pelo UDT.
+            </p>
+
+            <h4>O que não funciona</h4>
+            <p class="miudo">
+              <strong>Copiar a pasta do plugin para dentro dos arquivos do Photoshop não
+              instala o painel.</strong> Isso valia para os painéis CEP antigos; um plugin
+              UXP também precisa de um registro que só o instalador da Adobe grava. Use
+              um dos três caminhos acima. Para as ferramentas em <code>.jsx</code>, ao
+              contrário, colar o arquivo na pasta é justamente o caminho certo — veja
+              <em>Uma ferramenta só</em>.
+            </p>
+          </details>
+        </article>
+        <article class="instalar-suite">
+          <h3>Plugins instaláveis para todos os softwares</h3>
+          <p>
+            Além do Photoshop, baixe painéis nativos com barra de ícones para <strong>InDesign UXP</strong>,
+            extensão <strong>CEP universal</strong> (Illustrator, After Effects, InDesign e Photoshop),
+            <strong>Painel After Effects</strong> e <strong>Barra CorelDRAW com ícones .ico</strong>.
+          </p>
+          <div id="paineis-suite" class="suite-grade"></div>
+        </article>
+      </div>
+      <p class="ressalva">
+        <strong>Antes de usar em produção:</strong> os scripts foram escritos contra as APIs
+        documentadas de cada app e passam nos testes locais, mas ainda não foram executados
+        dentro dos aplicativos Adobe. Rode cada um uma vez antes de confiar neles em um job.
+      </p>
+    </section>
+
+
+      </main>
+
+      <aside class="propriedades" id="propriedades" aria-labelledby="titulo-propriedades">
+        <h2 class="titulo-painel" id="titulo-propriedades">Propriedades</h2>
+        <div id="detalhes" class="detalhes">
+          <p class="miudo">Selecione uma ferramenta para ver os detalhes.</p>
+        </div>
+        <div class="ajuda-painel">
+          <h3>Seu fluxo, dentro dos softwares</h3>
+          <p>Instale os painéis ou gere um plugin personalizado com seu próprio ícone em segundos.</p>
+          <button type="button" id="ajuda-instalar" class="botao secundario">Ver pacotes instaláveis</button>
+        </div>
+      </aside>
+    </div>
+
+    <div class="modal-backdrop" id="modal-plugin" hidden role="dialog" aria-modal="true" aria-labelledby="modal-plugin-titulo">
+      <div class="modal-cartao">
+        <div class="modal-topo">
+          <div>
+            <h2 id="modal-plugin-titulo">Gerar plugin com ícone</h2>
+            <p class="miudo" id="modal-plugin-subtitulo"></p>
+          </div>
+          <button type="button" id="fechar-modal-plugin" class="botao secundario" aria-label="Fechar janela">Fechar</button>
+        </div>
+
+        <div class="modal-corpo">
+          <div class="modal-previa">
+            <span class="previa-badge" id="plugin-previa-badge" aria-hidden="true"></span>
+            <div>
+              <strong id="plugin-previa-rotulo">Meu Plugin</strong>
+              <span class="miudo" id="plugin-previa-formato">Photoshop UXP (.ccx)</span>
+            </div>
+          </div>
+
+          <div class="modal-campos">
+            <label class="campo-linha">
+              <span>Nome do plugin / botão</span>
+              <input id="plugin-nome" type="text" maxlength="48" placeholder="Ex: Margem Segura IBD" />
+            </label>
+            <label class="campo-linha">
+              <span>Software e formato de pacote</span>
+              <select id="plugin-formato">
+                <option value="photoshop-uxp">Photoshop UXP (.ccx instalável)</option>
+                <option value="indesign-uxp">InDesign UXP 18.5+ (.ccx instalável)</option>
+                <option value="adobe-cep">Illustrator / After Effects / CEP Universal (.zip)</option>
+                <option value="coreldraw-barra">CorelDRAW Barra com Ícone .ico (.zip)</option>
+                <option value="aftereffects-painel">After Effects Script (.jsx)</option>
+                <option value="tracedraw">TraceDraw Plugin (.js)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="campo-grupo">
+            <span class="rotulo-bloco">Escolha o iconezinho</span>
+            <div class="grade-icones" id="plugin-grade-icones" role="radiogroup" aria-label="Ícones disponíveis"></div>
+          </div>
+
+          <div class="campo-grupo">
+            <span class="rotulo-bloco">Cor do ícone</span>
+            <div class="paleta-cores" id="plugin-paleta-cores" role="radiogroup" aria-label="Cores do ícone"></div>
+          </div>
+
+          <p class="miudo" id="plugin-feedback" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="modal-pe">
+          <button type="button" id="plugin-cancelar" class="botao secundario">Cancelar</button>
+          <button type="button" id="plugin-confirmar" class="botao">Baixar plugin pronto</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="rodape">
+      <span class="estado-catalogo"><span class="indicador" aria-hidden="true"></span><span id="contagem" role="status" aria-live="polite"></span></span>
+      <span>{{MARCA}} · v{{VERSAO}}</span>
+    </footer>
+
+    <script id="dados" type="application/json">{{DADOS}}</script>
+    <script src="icones.js"></script>
+    <script src="plugin-builder.js"></script>
+    <script src="app.js"></script>
+    <script defer src="/ibd-apps-launcher.js" data-current-app="ibd-designprod"></script>
+  </body>
+</html>
