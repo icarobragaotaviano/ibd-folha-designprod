@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#181a1f">
+<title>Numera Bloco · Preparação de Numeração · IBD</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  /* 60% Dominant — Soft dark slate */
+  --surface:#181a1f;
+  /* 30% Secondary — Neutral cards, borders & calm typography */
+  --paper:#20232a;
+  --raised:#282c35;
+  --ink:#e4e7ee;
+  --ink-soft:#b6bcc8;
+  --muted:#8890a0;
+  --line:#2e333d;
+  --rule:#3a404d;
+  --secondary:#68a8e8;
+  /* 10% Accent — Reserved strictly for primary buttons, active tab & brand dot */
+  --primary:#f0c419;
+  --deep:#ddb211;
+  --on-primary:#16181d;
+  --bad:#f29ca6;
+  --shadow:0 12px 32px rgba(0,0,0,.28);
+  --font-sans:'Space Grotesk',system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-mono:'Space Mono',ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+::selection{background:var(--primary);color:var(--on-primary)}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--surface);background-image:radial-gradient(ellipse 85% 42% at 50% -10%,rgba(104,168,232,.07),transparent);background-repeat:no-repeat;color:var(--ink);font-family:var(--font-sans);line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input{font:inherit}
+button{cursor:pointer;transition:background .16s cubic-bezier(.22,1,.36,1),border-color .16s ease,color .16s ease,transform .12s ease,box-shadow .16s ease}
+button:focus-visible,input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.topbar{background:rgba(24,26,31,.82);backdrop-filter:blur(16px) saturate(150%);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar-inner{max-width:1380px;margin:0 auto;padding:10px 22px;min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand-group{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand-mark{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 9px;background:linear-gradient(180deg,var(--raised),var(--paper));border:1px solid var(--rule);border-radius:9px;font-weight:700;font-size:18px;letter-spacing:-.08em;color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.brand-mark span,.brand-dot{color:var(--primary)}
+.brand-text{display:flex;flex-direction:column}
+.brand-name{font-size:20px;font-weight:700;letter-spacing:-.05em;line-height:1.05;color:var(--ink)}
+.brand-sub{font-family:var(--font-mono);font-size:9px;letter-spacing:.14em;font-weight:600;color:var(--muted)}
+.version{font-size:10px;letter-spacing:.06em;border:1px solid var(--rule);background:rgba(40,44,53,.85);padding:3px 9px;border-radius:999px;font-weight:600;color:var(--ink-soft);font-family:var(--font-mono)}
+.suite-switcher{display:inline-flex;align-items:center;gap:4px;background:rgba(32,35,42,.88);border:1px solid var(--line);padding:4px;border-radius:11px;max-width:100%;flex-shrink:1;flex-wrap:wrap;box-shadow:inset 0 1px 2px rgba(0,0,0,.22)}
+.suite-tab{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:8px;text-decoration:none;color:var(--muted);font-size:12.5px;font-weight:600;transition:background .16s ease,color .16s ease,box-shadow .16s ease;white-space:nowrap}
+.suite-tab span{font-family:var(--font-mono);font-size:10.5px;opacity:.85}
+.suite-tab:hover{color:var(--ink);background:var(--raised)}
+.suite-tab.active{background:var(--primary);color:var(--on-primary);font-weight:700;box-shadow:0 4px 14px rgba(240,196,25,.24)}
+.suite-tab.active span{color:var(--on-primary);opacity:1}
+.shell{max-width:1240px;margin:auto;padding:28px 22px 64px}
+.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:24px;flex-wrap:wrap}
+.eyebrow{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;font-weight:600;letter-spacing:.1em;color:var(--secondary);margin:0 0 6px}
+h1{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.04em;line-height:1.06;margin:0 0 8px}
+h2{font-size:17px;letter-spacing:-.025em;margin:0}
+p{margin:0}
+.subtitle{color:var(--muted);max-width:640px;font-size:13.5px}
+.layout{display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 14px 36px rgba(0,0,0,.3);overflow:hidden}
+.panel-inner{padding:22px}
+.panelhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:18px}
+.step{background:var(--raised);border:1px solid var(--rule);color:var(--ink-soft);font-family:var(--font-mono);font-size:11px;font-weight:700;border-radius:999px;padding:4px 10px}
+.section-note{color:var(--muted);font-size:12px;margin-top:4px}
+.fields{display:grid;grid-template-columns:1fr;gap:14px}
+.field-label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;font-size:12.5px;font-weight:600;color:var(--ink-soft)}
+.input{width:100%;border:1px solid var(--rule);border-radius:10px;min-height:46px;background:var(--surface);color:var(--ink);font-family:var(--font-mono);font-weight:700;font-size:16px;padding:9px 14px;transition:border-color .15s ease,box-shadow .15s ease}
+.input:focus{border-color:var(--secondary);box-shadow:0 0 0 3px rgba(104,168,232,.18);outline:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.btn{border:1px solid var(--rule);border-radius:9px;padding:9px 15px;font-size:12.5px;font-weight:600;background:var(--raised);color:var(--ink);min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:700;box-shadow:0 4px 14px rgba(240,196,25,.22)}
+.btn:hover:not(:disabled){background:#303540;border-color:#4b5364;transform:translateY(-1px)}
+.btn.primary:hover:not(:disabled){background:var(--deep);border-color:var(--deep)}
+.btn:active:not(:disabled){transform:translateY(0)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.right{display:grid;gap:18px}
+.result-panel{padding:22px}
+.result-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.overline{font-size:12px;color:var(--muted);margin-top:4px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.metric{padding:16px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(24,26,31,.65));min-width:0;transition:transform .16s ease,border-color .16s ease}
+.metric:hover{transform:translateY(-2px);border-color:var(--rule)}
+.metric-label{color:var(--muted);font-family:var(--font-mono);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.metric-value{font-family:var(--font-mono);font-size:clamp(21px,2.5vw,27px);font-weight:700;letter-spacing:-.5px;white-space:nowrap;margin:6px 0 4px;color:var(--ink)}
+.metric-foot{font-size:11px;color:var(--muted)}
+.range{background:linear-gradient(135deg,rgba(240,196,25,.06),rgba(24,26,31,.9));border:1px solid var(--rule);border-left:4px solid var(--primary);color:var(--ink);border-radius:12px;padding:18px 22px;margin-top:14px}
+.range-title{font-family:var(--font-mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.range-value{font-family:var(--font-mono);font-size:clamp(22px,3.4vw,32px);letter-spacing:-.5px;font-weight:700;margin:6px 0;color:var(--ink)}
+.range-details{font-size:12px;color:var(--ink-soft)}
+.error{display:none;background:rgba(217,91,106,.14);color:var(--bad);border:1px solid rgba(217,91,106,.45);border-radius:10px;padding:12px;margin:0 0 16px;font-size:13px}
+.table-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:18px 22px;border-bottom:1px solid var(--line)}
+.table-scroll{overflow:auto;max-height:420px}
+.data-table{width:100%;border-collapse:collapse;text-align:left;font-family:var(--font-mono);font-size:12.5px;white-space:nowrap}
+.data-table th{position:sticky;top:0;background:rgba(24,26,31,.94);backdrop-filter:blur(8px);color:var(--muted);padding:12px 16px;font-size:11px;text-transform:uppercase;z-index:1;border-bottom:1px solid var(--line)}
+.data-table td{padding:11px 16px;border-top:1px solid var(--line);font-weight:400;transition:background .12s ease}
+.data-table tr:hover td{background:var(--raised)}
+.row-label{color:var(--ink);font-weight:700}
+.table-footer{padding:13px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);flex-wrap:wrap}
+.table-footer small{color:var(--muted);font-family:var(--font-mono)}
+.pagination{display:flex;gap:6px}
+.pagination button{padding:7px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--raised);font-weight:700;color:var(--ink)}
+.pagination button:hover:not(:disabled){border-color:var(--secondary);background:var(--surface)}
+.hidden{display:none!important}
+.toast{position:fixed;z-index:100;bottom:23px;left:50%;transform:translateX(-50%);background:var(--primary);color:var(--on-primary);font-weight:700;padding:10px 20px;border-radius:999px;font-size:12.5px;box-shadow:0 12px 32px rgba(0,0,0,.5);display:none}
+@media(max-width:860px){.layout{grid-template-columns:1fr}.shell{padding:18px 16px 48px}.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <a class="brand" href="./" aria-label="Numera Bloco — Preparação de Numeração IBD">
+        <span class="brand-mark" aria-hidden="true">ib<span>.</span></span>
+        <span class="brand-text">
+          <span class="brand-name">numera bloco<span class="brand-dot">.</span></span>
+          <span class="brand-sub">PREPARAÇÃO DE NUMERAÇÃO · IBD</span>
+        </span>
+      </a>
+      <span class="version" title="Numera Bloco Standalone">standalone</span>
+    </div>
+
+    <nav class="suite-switcher" role="tablist" aria-label="Aplicativo Numera Bloco">
+      <a class="suite-tab active" href="./" role="tab" aria-selected="true" aria-current="page">
+        <span>NBL</span> Numera Bloco
+      </a>
+    </nav>
+    <div class="ibd-launcher-slot" data-ibd-launcher="ibd-numera-bloco"></div>
+  </div>
+</header>
+
+<div class="shell" id="nbl-app">
+  <section class="intro">
+    <div>
+      <p class="eyebrow">02 · CALCULADORA DIRETA DE NUMERAÇÃO DE BLOCOS</p>
+      <h1>Numera Bloco<span class="brand-dot">.</span></h1>
+      <p class="subtitle">Informe a quantidade de números por bloco, o número de blocos, as vias e a numeração inicial para gerar a sequência completa de todos os blocos.</p>
+    </div>
+  </section>
+
+  <div id="calcPage" class="layout">
+    <aside class="panel left">
+      <div class="panel-inner">
+        <div class="panelhead">
+          <div>
+            <h2>Dados da numeração</h2>
+            <p class="section-note">Parâmetros essenciais para o cálculo.</p>
+          </div>
+          <span class="step">01</span>
+        </div>
+
+        <div class="fields">
+          <div class="field">
+            <label class="field-label" for="nf">Quantidade de números por bloco</label>
+            <input class="input" id="nf" type="number" min="1" max="100000" step="1" value="50" inputmode="numeric">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="nb">Número de blocos</label>
+            <input class="input" id="nb" type="number" min="1" max="100000" step="1" value="100" inputmode="numeric">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="ni">Numeração inicial</label>
+            <input class="input" id="ni" type="text" inputmode="numeric" pattern="[0-9]+" value="0001" maxlength="12" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn primary" id="copyReport">▣ Copiar resumo</button>
+          <button type="button" class="btn" id="reset">↺ Restaurar padrão</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="right" aria-live="polite">
+      <section class="panel result-panel">
+        <div class="result-head">
+          <div>
+            <h2>Resultado da numeração</h2>
+            <p class="overline">Cálculo imediato da faixa geral e por bloco</p>
+          </div>
+          <span class="step">02</span>
+        </div>
+
+        <div id="error" class="error" role="alert"></div>
+
+        <div id="results">
+          <div class="cards">
+            <div class="metric">
+              <div class="metric-label">Total de folhas (c/ vias)</div>
+              <div class="metric-value" id="rTF">5.000</div>
+              <div class="metric-foot">Folhas físicas no lote</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Número de blocos</div>
+              <div class="metric-value" id="rNB">100</div>
+              <div class="metric-foot">Blocos no lote</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Quantidade de números por bloco</div>
+              <div class="metric-value" id="rNF">50</div>
+              <div class="metric-foot">Números em cada bloco</div>
+            </div>
+          </div>
+
+          <div class="range">
+            <div class="range-title">Intervalo geral — primeiro ao último número</div>
+            <div class="range-value" id="rRange">0001 → 5000</div>
+            <div class="range-details" id="rRangeInfo">100 blocos · 50 números por bloco · 5.000 folhas físicas (1 via)</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="tableBox">
+        <div class="table-top">
+          <div>
+            <h2>Tabela de blocos</h2>
+            <p class="overline">Intervalo inicial e final de cada bloco</p>
+          </div>
+          <button type="button" class="btn" id="csv">↓ Baixar CSV</button>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead id="thead"></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <small id="pagingText">Mostrando 1–20 de 100 blocos</small>
+          <div class="pagination">
+            <button id="prev" type="button" aria-label="Página anterior">←</button>
+            <button id="next" type="button" aria-label="Próxima página">→</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status">Resumo copiado!</div>
+<script type="module" src="./nbl.js"></script>
+<script defer src="./ibd-apps-launcher.js" data-current-app="ibd-numera-bloco"></script>
+</body>
+</html>
+

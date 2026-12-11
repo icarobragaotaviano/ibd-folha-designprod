@@ -1,0 +1,10 @@
+{
+  "name": "ibd-numera-bloco",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Numera Bloco (NBL) — Preparação de numeração de blocos, colunas, vias e posicionamento X/Y",
+  "scripts": {
+    "test": "node --test tests/nbl.test.mjs tests/preparation.test.mjs"
+  }
+}
