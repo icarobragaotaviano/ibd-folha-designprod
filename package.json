@@ -1,0 +1,40 @@
+{
+  "name": "ibd-designprod",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Scripts, actions e plugins Adobe do estudio IBD",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "validate": "node tools/validate.mjs",
+    "catalog": "node tools/build-catalog.mjs",
+    "new": "node tools/new-script.mjs",
+    "install:dev": "node tools/install-dev.mjs",
+    "uninstall:dev": "node tools/install-dev.mjs --remove",
+    "build:plugin": "node tools/build-plugin.mjs photoshop-uxp",
+    "build:plugins": "node tools/build-plugin.mjs --all",
+    "plugin:criar": "node tools/criar-plugin.mjs",
+    "pack:actions": "node tools/pack-actions.mjs",
+    "build:site": "node tools/build-site.mjs",
+    "test": "npm run validate && npm run test:guias && npm run test:layout && npm run test:pacote && npm run test:standalone && npm run test:actions && npm run test:textos && node tools/test-medida.cjs && node tools/test-ofertas.cjs && npm run test:producao && npm run test:vetor && npm run test:vitrine && npm run test:plugins",
+    "test:guias": "node tools/test-guias.cjs",
+    "test:layout": "node tools/test-layout.cjs",
+    "test:pacote": "node tools/test-pacote.cjs",
+    "test:standalone": "node tools/test-standalone.cjs",
+    "test:actions": "node tools/test-actions.cjs",
+    "test:textos": "node tools/test-textos-precos.cjs && node tools/test-criar-textos-precos.cjs && node tools/test-gerar-textos-precos.cjs",
+    "test:folha": "node tools/test-folha.mjs",
+    "test:imposicao-f0": "node tools/test-imposicao-f0.mjs",
+    "test:imposicao-f1": "node tools/test-imposicao-f1.mjs",
+    "test:imposicao-f2": "node tools/test-imposicao-f2.mjs",
+    "test:imposicao-f3": "node tools/test-imposicao-f3.mjs",
+    "test:imposicao-f4": "node tools/test-imposicao-f4.mjs",
+    "test:producao": "node tools/test-folha.mjs && node tools/test-imposicao-f0.mjs && node tools/test-imposicao-f1.mjs && node tools/test-imposicao-f2.mjs && node tools/test-imposicao-f3.mjs && node tools/test-imposicao-f4.mjs && node tools/test-nobel.mjs && node tools/test-vectorcraft.mjs && node tools/test-gabarito-editores.mjs && node tools/test-expansao-producao.mjs && node tools/test-remendo-editores.mjs && node tools/test-imposicao-editores.mjs && node tools/test-apps-dedicados.mjs",
+    "test:vetor": "node tools/test-vetor.cjs",
+    "test:vitrine": "node tools/test-vitrine.mjs",
+    "test:plugins": "node tools/test-plugins.mjs"
+  },
+  "license": "MIT"
+}

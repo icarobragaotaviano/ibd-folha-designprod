@@ -1,0 +1,1175 @@
+{
+  "marca": "IBD",
+  "versao": "0.1.0",
+  "geradoPor": "tools/build-catalog.mjs",
+  "categoriasIllustrator": [
+    {
+      "id": "documento",
+      "titulo": "Documento e pranchetas"
+    },
+    {
+      "id": "guias",
+      "titulo": "Guias, cotas e gabaritos"
+    },
+    {
+      "id": "editorial",
+      "titulo": "Editorial e calendários"
+    },
+    {
+      "id": "imposicao",
+      "titulo": "Imposição"
+    },
+    {
+      "id": "acabamento",
+      "titulo": "Corte e acabamento"
+    },
+    {
+      "id": "preflight",
+      "titulo": "Preflight e exportação"
+    }
+  ],
+  "ferramentas": [
+    {
+      "id": "affinity/deslocamento-expandir-contorno",
+      "titulo": "Gerar contorno deslocado e expandido",
+      "descricao": "Cria contorno vetorial deslocado sem preenchimento e com traço técnico; exato em retângulos/elipses e poligonal em curvas livres (SDK Beta 3.3+).",
+      "app": "affinity",
+      "tipo": "script",
+      "icone": "contorno-offset",
+      "arquivo": "apps/affinity/scripts/deslocamento-expandir-contorno.js",
+      "versao": "1.0.0",
+      "tags": [
+        "offset",
+        "deslocamento",
+        "contorno",
+        "curva",
+        "affinity"
+      ],
+      "doc": "docs/ferramentas-vetor.md"
+    },
+    {
+      "id": "affinity/margem-seguranca-guias",
+      "titulo": "Criar margem de segurança interna (guias)",
+      "descricao": "Adiciona quatro guias internas nativas (esq., dir., topo e base) na unidade escolhida do documento ou prancheta ativa (SDK Beta 3.3+).",
+      "app": "affinity",
+      "tipo": "script",
+      "icone": "guia-interna",
+      "arquivo": "apps/affinity/scripts/margem-seguranca-guias.js",
+      "versao": "1.0.0",
+      "tags": [
+        "guias",
+        "margem",
+        "seguranca",
+        "prancheta",
+        "affinity"
+      ],
+      "doc": "docs/ferramentas-vetor.md"
+    },
+    {
+      "id": "affinity/texto-dimensoes-objeto",
+      "titulo": "Cotar dimensões da seleção em texto",
+      "descricao": "Mede a seleção via spreadBaseBox na unidade escolhida (mm, cm, px, in, pt ou m) e insere texto artístico com dimensões L × A (SDK Beta 3.3+).",
+      "app": "affinity",
+      "tipo": "script",
+      "icone": "cotas",
+      "arquivo": "apps/affinity/scripts/texto-dimensoes-objeto.js",
+      "versao": "1.0.0",
+      "tags": [
+        "dimensoes",
+        "medida",
+        "texto",
+        "cota",
+        "affinity"
+      ],
+      "doc": "docs/ferramentas-vetor.md"
+    },
+    {
+      "id": "aftereffects/organizar-projeto",
+      "titulo": "Organizar pastas do projeto",
+      "descricao": "Cria a estrutura padrão de pastas no painel Project e move composições, sólidos, imagens, vídeos e áudios para seus respectivos diretórios.",
+      "app": "aftereffects",
+      "tipo": "script",
+      "icone": "organizacao",
+      "arquivo": "apps/aftereffects/scripts/organizar-projeto.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "organizacao",
+        "projeto"
+      ]
+    },
+    {
+      "id": "coreldraw/criar-papel-padrao",
+      "titulo": "Criar documento ou página em papel padrão",
+      "descricao": "Cria novo documento, nova página ou ajusta a página ativa nos papéis padrão Nobel (T9, T8, T4) e formatos gráficos/ISO (A4, A5, A3, SRA3 e outros).",
+      "app": "coreldraw",
+      "tipo": "script",
+      "icone": "papel",
+      "arquivo": "apps/coreldraw/scripts/criar-papel-padrao.bas",
+      "versao": "1.0.0",
+      "tags": [
+        "papel",
+        "nobel",
+        "pagina",
+        "documento",
+        "formato",
+        "a4",
+        "a5",
+        "t4",
+        "t8",
+        "t9",
+        "coreldraw"
+      ]
+    },
+    {
+      "id": "coreldraw/criar-peca-padrao",
+      "titulo": "Criar peça gráfica padrão",
+      "descricao": "Cria documento, página ou molde vetorial nas peças mais comuns (cartão 90×50, panfletos 140×100, 140×200, 100×150, A4, A5, tags, etiquetas e outras).",
+      "app": "coreldraw",
+      "tipo": "script",
+      "icone": "peca",
+      "arquivo": "apps/coreldraw/scripts/criar-peca-padrao.bas",
+      "versao": "1.0.0",
+      "tags": [
+        "peca",
+        "cartao",
+        "panfleto",
+        "folder",
+        "etiqueta",
+        "pagina",
+        "documento",
+        "coreldraw"
+      ]
+    },
+    {
+      "id": "coreldraw/deslocamento-expandir-contorno",
+      "titulo": "Gerar contorno deslocado e expandido",
+      "descricao": "Aplica contorno vetorial deslocado (externo ou interno), separa o efeito em curvas editáveis, limpa preenchimento e aplica traço CMYK ou RGB.",
+      "app": "coreldraw",
+      "tipo": "script",
+      "icone": "contorno-offset",
+      "arquivo": "apps/coreldraw/scripts/deslocamento-expandir-contorno.bas",
+      "versao": "1.1.0",
+      "tags": [
+        "contorno",
+        "deslocamento",
+        "offset",
+        "separar",
+        "faca",
+        "coreldraw"
+      ],
+      "doc": "docs/ferramentas-vetor.md"
+    },
+    {
+      "id": "coreldraw/margem-seguranca-guias",
+      "titulo": "Criar margem de segurança interna (guias)",
+      "descricao": "Cria quatro linhas-guia internas (esq., dir., base e topo) com a margem em mm para dentro da página ativa ou de todas as páginas.",
+      "app": "coreldraw",
+      "tipo": "script",
+      "icone": "guia-interna",
+      "arquivo": "apps/coreldraw/scripts/margem-seguranca-guias.bas",
+      "versao": "1.1.0",
+      "tags": [
+        "guias",
+        "margem",
+        "seguranca",
+        "pagina",
+        "coreldraw"
+      ],
+      "doc": "docs/ferramentas-vetor.md"
+    },
+    {
+      "id": "coreldraw/texto-dimensoes-objeto",
+      "titulo": "Cotar dimensões da seleção em texto",
+      "descricao": "Mede a caixa delimitadora da seleção na unidade escolhida (mm, cm, m, px, in ou pt) e cria texto artístico L × A na camada 01_TEXTOS.",
+      "app": "coreldraw",
+      "tipo": "script",
+      "icone": "cotas",
+      "arquivo": "apps/coreldraw/scripts/texto-dimensoes-objeto.bas",
+      "versao": "1.1.0",
+      "tags": [
+        "dimensoes",
+        "medida",
+        "texto",
+        "cota",
+        "coreldraw"
+      ],
+      "doc": "docs/ferramentas-vetor.md"
+    },
+    {
+      "id": "illustrator/caderno-parametrico",
+      "titulo": "Cadernos",
+      "descricao": "Gere capa e miolo paginado com pauta, grade, pontos ou páginas livres.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-caderno",
+      "arquivo": "apps/illustrator/scripts/caderno-parametrico.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "caderno",
+        "miolo",
+        "pauta",
+        "pontilhado",
+        "capa",
+        "acabamento",
+        "rodapé",
+        "wire-o"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "editorial",
+      "ordemCategoria": 0
+    },
+    {
+      "id": "illustrator/calendario-anual",
+      "titulo": "Calendários",
+      "descricao": "Gere calendários de mesa, parede ou bolso com feriados e rodapés editáveis.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-calendario",
+      "arquivo": "apps/illustrator/scripts/calendario-anual.jsx",
+      "versao": "2.0.1",
+      "tags": [
+        "calendário",
+        "folhinha",
+        "wire-o",
+        "calendário de mesa",
+        "cartão",
+        "feriados",
+        "rodapé"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "editorial",
+      "ordemCategoria": 1
+    },
+    {
+      "id": "illustrator/criar-papel-padrao",
+      "titulo": "Papel padrão",
+      "descricao": "Crie documentos ou pranchetas e ajuste a prancheta ativa a A4, SRA3, T4 e T8.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-papel",
+      "arquivo": "apps/illustrator/scripts/criar-papel-padrao.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "papel",
+        "nobel",
+        "prancheta",
+        "documento",
+        "formato",
+        "a4",
+        "a5",
+        "t4",
+        "t8",
+        "t9"
+      ],
+      "categoria": "documento",
+      "ordemCategoria": 0
+    },
+    {
+      "id": "illustrator/criar-peca-padrao",
+      "titulo": "Peças padrão",
+      "descricao": "Crie pranchetas ou moldes para cartões, panfletos, tags e etiquetas.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-peca",
+      "arquivo": "apps/illustrator/scripts/criar-peca-padrao.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "peca",
+        "cartao",
+        "panfleto",
+        "folder",
+        "etiqueta",
+        "prancheta",
+        "documento"
+      ],
+      "categoria": "documento",
+      "ordemCategoria": 1
+    },
+    {
+      "id": "illustrator/deslocamento-expandir-contorno",
+      "titulo": "Deslocar contorno",
+      "descricao": "Desloque uma cópia atrás do original com preenchimento ou traço e escolha entre efeito editável e vetor expandido.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-offset",
+      "arquivo": "apps/illustrator/scripts/deslocamento-expandir-contorno.jsx",
+      "versao": "1.2.0",
+      "tags": [
+        "offset",
+        "deslocamento",
+        "contorno",
+        "faca",
+        "sangria",
+        "expand"
+      ],
+      "doc": "docs/ferramentas-vetor.md",
+      "categoria": "acabamento",
+      "ordemCategoria": 1
+    },
+    {
+      "id": "illustrator/enobrecimento",
+      "titulo": "Verniz e hot stamping",
+      "descricao": "Prepare a máscara spot e exporte arte, prova de registro e máscara K100.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-verniz",
+      "arquivo": "apps/illustrator/scripts/enobrecimento.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "verniz",
+        "hot stamping",
+        "spot",
+        "overprint",
+        "PDF",
+        "máscara",
+        "enobrecimento"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "acabamento",
+      "ordemCategoria": 3
+    },
+    {
+      "id": "illustrator/estruturas-calendario",
+      "titulo": "Estruturas de calendário",
+      "descricao": "Gere facas, vincos e encaixes para cavaletes, tendas e cartelas.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-estruturas",
+      "arquivo": "apps/illustrator/scripts/estruturas-calendario.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "calendário",
+        "cavalete",
+        "faca",
+        "vinco",
+        "vira",
+        "wire-o",
+        "tenda",
+        "encaixe",
+        "fibra",
+        "pôster"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "editorial",
+      "ordemCategoria": 2
+    },
+    {
+      "id": "illustrator/exportar-pranchetas",
+      "titulo": "Exportar pranchetas",
+      "descricao": "Salve pranchetas individuais em PNG, JPG ou PDF com seus próprios nomes.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-exportar",
+      "arquivo": "apps/illustrator/scripts/exportar-pranchetas.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "export",
+        "pranchetas",
+        "lote"
+      ],
+      "categoria": "preflight",
+      "ordemCategoria": 2
+    },
+    {
+      "id": "illustrator/gabaritos-pre-impressao",
+      "titulo": "Gabaritos",
+      "descricao": "Crie pranchetas em lote, formas com sangria, capas duras e guias de encadernação.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-gabaritos",
+      "arquivo": "apps/illustrator/scripts/gabaritos-pre-impressao.jsx",
+      "versao": "1.0.1",
+      "tags": [
+        "gabarito",
+        "prancheta",
+        "capa dura",
+        "faca",
+        "lombada",
+        "wire-o",
+        "espiral",
+        "sangria"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "guias",
+      "ordemCategoria": 3
+    },
+    {
+      "id": "illustrator/guias-selecao-margem",
+      "titulo": "Guias da seleção",
+      "descricao": "Crie guias nos limites da seleção, com margem ajustável e opção de comprimento limitado.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-guias-selecao",
+      "arquivo": "apps/illustrator/scripts/guias-selecao-margem.jsx",
+      "versao": "1.1.0",
+      "tags": [
+        "guias",
+        "margem",
+        "selecao",
+        "arte-final"
+      ],
+      "doc": "docs/guias-e-sangria.md",
+      "categoria": "guias",
+      "ordemCategoria": 1
+    },
+    {
+      "id": "illustrator/imposicao-frente-verso",
+      "titulo": "Frente e verso",
+      "descricao": "Monte pares de pranchetas em grade com virada lateral ou pelo topo.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-duplex",
+      "arquivo": "apps/illustrator/scripts/imposicao-frente-verso.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "imposição",
+        "livreto",
+        "frente e verso",
+        "dobra",
+        "sangria",
+        "refilo"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "imposicao",
+      "ordemCategoria": 0
+    },
+    {
+      "id": "illustrator/imposicao-livretos",
+      "titulo": "Livretos",
+      "descricao": "Monte livretos de grampo canoa com páginas em branco e marcas de dobra.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-livreto",
+      "arquivo": "apps/illustrator/scripts/imposicao-livretos.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "imposição",
+        "livreto",
+        "frente e verso",
+        "dobra",
+        "sangria",
+        "refilo"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "imposicao",
+      "ordemCategoria": 1
+    },
+    {
+      "id": "illustrator/impressao-e-corte",
+      "titulo": "Impressão e corte",
+      "descricao": "Monte arte e faca com marcas ópticas e exporte PDF e PLT em escala real.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-impressao-corte",
+      "arquivo": "apps/illustrator/scripts/impressao-e-corte.jsx",
+      "versao": "1.1.0",
+      "tags": [
+        "print cut",
+        "adesivo",
+        "faca",
+        "plotter",
+        "hpgl",
+        "plt",
+        "sangria",
+        "imposicao"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "acabamento",
+      "ordemCategoria": 2
+    },
+    {
+      "id": "illustrator/marcas-corte-vinco",
+      "titulo": "Corte e vinco",
+      "descricao": "Crie marcas de corte e testemunhas de vinco fora da sangria.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-corte-vinco",
+      "arquivo": "apps/illustrator/scripts/marcas-corte-vinco.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "corte",
+        "vinco",
+        "sangria",
+        "marcas",
+        "refile",
+        "guilhotina"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "acabamento",
+      "ordemCategoria": 0
+    },
+    {
+      "id": "illustrator/margem-seguranca-guias",
+      "titulo": "Margem de segurança",
+      "descricao": "Crie guias internas na prancheta ativa ou no documento inteiro.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-margem",
+      "arquivo": "apps/illustrator/scripts/margem-seguranca-guias.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "guias",
+        "margem",
+        "seguranca",
+        "prancheta",
+        "acabamento"
+      ],
+      "doc": "docs/ferramentas-vetor.md",
+      "categoria": "guias",
+      "ordemCategoria": 0
+    },
+    {
+      "id": "illustrator/mascara-objeto",
+      "titulo": "Máscara do objeto",
+      "descricao": "Envolva o objeto ou grupo selecionado em uma máscara de corte nos limites visíveis dele.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-mascara-objeto",
+      "arquivo": "apps/illustrator/scripts/mascara-objeto.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "máscara",
+        "clipping mask",
+        "recorte",
+        "objeto",
+        "seleção",
+        "agrupar",
+        "arte-final"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "documento",
+      "ordemCategoria": 4
+    },
+    {
+      "id": "illustrator/mascara-prancheta",
+      "titulo": "Máscara da prancheta",
+      "descricao": "Agrupe a arte editável da prancheta ativa em uma máscara de corte no tamanho exato dela.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-mascara-prancheta",
+      "arquivo": "apps/illustrator/scripts/mascara-prancheta.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "máscara",
+        "clipping mask",
+        "recorte",
+        "prancheta",
+        "agrupar",
+        "arte-final"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "documento",
+      "ordemCategoria": 3
+    },
+    {
+      "id": "illustrator/organizacao-documento",
+      "titulo": "Organizar documento",
+      "descricao": "Separe objetos por tipo e renomeie camadas e pranchetas em lote.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-camadas",
+      "arquivo": "apps/illustrator/scripts/organizacao-documento.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "organização",
+        "camadas",
+        "pranchetas",
+        "nomes",
+        "lote",
+        "texto",
+        "imagens",
+        "links",
+        "renomear"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "documento",
+      "ordemCategoria": 5
+    },
+    {
+      "id": "illustrator/preflight-digital",
+      "titulo": "Preflight digital",
+      "descricao": "Audite cores por prancheta e feche PDF/X com relatório de pré-impressão.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-preflight-digital",
+      "arquivo": "apps/illustrator/scripts/preflight-digital.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "preflight",
+        "digital",
+        "konica minolta",
+        "ricoh",
+        "k-only",
+        "quinta cor",
+        "pdfx",
+        "rip"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "preflight",
+      "ordemCategoria": 1
+    },
+    {
+      "id": "illustrator/preflight-express",
+      "titulo": "Preflight rápido",
+      "descricao": "Corrija preto composto em elementos finos e converta texto em curvas em uma cópia AI.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-preflight-rapido",
+      "arquivo": "apps/illustrator/scripts/preflight-express.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "preflight",
+        "preto",
+        "CMYK",
+        "overprint",
+        "tipografia",
+        "curvas"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "preflight",
+      "ordemCategoria": 0
+    },
+    {
+      "id": "illustrator/retangulo-prancheta",
+      "titulo": "Retângulo da prancheta",
+      "descricao": "Crie um retângulo editável e sem preenchimento no tamanho da prancheta ativa.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-retangulo",
+      "arquivo": "apps/illustrator/scripts/retangulo-prancheta.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "retângulo",
+        "forma",
+        "prancheta",
+        "centralizar",
+        "corte",
+        "trimbox",
+        "gabarito"
+      ],
+      "doc": "docs/folha/README.md",
+      "categoria": "documento",
+      "ordemCategoria": 2
+    },
+    {
+      "id": "illustrator/texto-dimensoes-objeto",
+      "titulo": "Cotar seleção",
+      "descricao": "Insira a largura e a altura da seleção como texto na unidade escolhida.",
+      "app": "illustrator",
+      "tipo": "script",
+      "icone": "ai-cotas",
+      "arquivo": "apps/illustrator/scripts/texto-dimensoes-objeto.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "dimensoes",
+        "medida",
+        "texto",
+        "cota",
+        "producao"
+      ],
+      "doc": "docs/ferramentas-vetor.md",
+      "categoria": "guias",
+      "ordemCategoria": 2
+    },
+    {
+      "id": "indesign/exportar-paginas-pdf",
+      "titulo": "Exportar páginas em PDFs individuais",
+      "descricao": "Gera um arquivo PDF separado por página do documento aberto utilizando uma predefinição de exportação Adobe existente.",
+      "app": "indesign",
+      "tipo": "script",
+      "icone": "pdf",
+      "arquivo": "apps/indesign/scripts/exportar-paginas-pdf.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "export",
+        "pdf",
+        "paginas"
+      ]
+    },
+    {
+      "id": "photoshop/actions/150-dpi",
+      "titulo": "Converter resolução para 150 DPI",
+      "descricao": "Converte a resolução do documento para 150 DPI mantendo dimensões proporcionais e interpolação automática, ideal para grandes formatos e provas.",
+      "app": "photoshop",
+      "tipo": "action",
+      "icone": "redimensionar",
+      "arquivo": "apps/photoshop/actions/150-dpi.atn",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "resolucao",
+        "dpi",
+        "imagem",
+        "producao"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    {
+      "id": "photoshop/actions/atualizar-vinculos",
+      "titulo": "Atualizar vínculos inteligentes",
+      "descricao": "Atualiza automaticamente todos os Smart Objects vinculados que foram modificados no disco e salva o documento em seguida.",
+      "app": "photoshop",
+      "tipo": "action",
+      "icone": "acao",
+      "arquivo": "apps/photoshop/actions/atualizar-vinculos.atn",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "smart-object",
+        "vinculos",
+        "atualizar",
+        "producao"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    {
+      "id": "photoshop/actions/exportar-jpeg-impressao",
+      "titulo": "Exportar cópia JPEG para impressão",
+      "descricao": "Achata e exporta rapidamente uma cópia JPEG de alta qualidade para impressão digital, prova física e conferência gráfica.",
+      "app": "photoshop",
+      "tipo": "action",
+      "icone": "exportar",
+      "arquivo": "apps/photoshop/actions/exportar-jpeg-impressao.atn",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "export",
+        "jpeg",
+        "impressao",
+        "arte-final"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    {
+      "id": "photoshop/actions/exportar-png",
+      "titulo": "Exportar PNG com transparência",
+      "descricao": "Exporta o documento em formato PNG otimizado preservando o canal alfa de transparência para mídias digitais e sobreposições.",
+      "app": "photoshop",
+      "tipo": "action",
+      "icone": "exportar",
+      "arquivo": "apps/photoshop/actions/exportar-png.atn",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "export",
+        "png",
+        "transparencia",
+        "web"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    {
+      "id": "photoshop/actions/ibd-producao",
+      "titulo": "Kit completo de actions (9 rotinas)",
+      "descricao": "Pacote único (.atn) reunindo todas as 9 rotinas rápidas de produção no Photoshop: 150 DPI, vínculos, sangria, placeholder, JPEG, PNG e fechamento PDF.",
+      "app": "photoshop",
+      "tipo": "action",
+      "icone": "acao",
+      "arquivo": "apps/photoshop/actions/ibd-producao.atn",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "kit",
+        "producao",
+        "arte-final",
+        "lote",
+        "fechamento"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    {
+      "id": "photoshop/actions/place-holder",
+      "titulo": "Inserir placeholder de produto",
+      "descricao": "Cria demarcador visual padronizado com fundo, elipse e rótulo 'IMAGEM' para acelerar a diagramação de encartes e tabloides de ofertas.",
+      "app": "photoshop",
+      "tipo": "action",
+      "icone": "precos",
+      "arquivo": "apps/photoshop/actions/place-holder.atn",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "placeholder",
+        "diagramacao",
+        "ofertas",
+        "layout"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    {
+      "id": "photoshop/actions/revincular",
+      "titulo": "Substituir e revincular objeto inteligente",
+      "descricao": "Abre o fluxo rápido para substituir o arquivo externo vinculado ao Smart Object selecionado e salvar o documento atualizado.",
+      "app": "photoshop",
+      "tipo": "action",
+      "icone": "acao",
+      "arquivo": "apps/photoshop/actions/revincular.atn",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "smart-object",
+        "vinculos",
+        "revincular"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    {
+      "id": "photoshop/actions/salvar-pdf-leitura",
+      "titulo": "Salvar PDF leve para aprovação",
+      "descricao": "Gera uma cópia PDF compactada e leve para envio rápido por WhatsApp ou e-mail durante a aprovação com o cliente.",
+      "app": "photoshop",
+      "tipo": "action",
+      "icone": "pdf",
+      "arquivo": "apps/photoshop/actions/salvar-pdf-leitura.atn",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "pdf",
+        "aprovacao",
+        "baixa",
+        "leitura"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    {
+      "id": "photoshop/actions/salvar-pdf-x1a",
+      "titulo": "Salvar PDF X-1a para gráfica",
+      "descricao": "Gera PDF normatizado no padrão PDF/X-1a:2001 em perfil CMYK para envio direto e seguro a gráficas comerciais e offset.",
+      "app": "photoshop",
+      "tipo": "action",
+      "icone": "pdf",
+      "arquivo": "apps/photoshop/actions/salvar-pdf-x1a.atn",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "pdf",
+        "pdfx1a",
+        "cmyk",
+        "grafica",
+        "fechamento"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    {
+      "id": "photoshop/actions/sangria-canvas",
+      "titulo": "Adicionar sangria rápida na tela",
+      "descricao": "Expande a tela de pintura uniformemente nas quatro bordas usando a cor de fundo para criar margem rápida de sangria sem gerar guias.",
+      "app": "photoshop",
+      "tipo": "action",
+      "icone": "sangria",
+      "arquivo": "apps/photoshop/actions/sangria-canvas.atn",
+      "versao": "1.0.0",
+      "tags": [
+        "action",
+        "sangria",
+        "canvas",
+        "arte-final",
+        "corte"
+      ],
+      "doc": "docs/actions-photoshop.md"
+    },
+    {
+      "id": "photoshop/alinhar-distribuir",
+      "titulo": "Alinhar e distribuir camadas",
+      "descricao": "Alinha camadas pela seleção, tela ou camada de referência e distribui o espaço entre elas com medida exata em px ou mm.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "alinhar",
+      "arquivo": "apps/photoshop/scripts/alinhar-distribuir.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "auto-layout",
+        "alinhar",
+        "distribuir",
+        "camadas",
+        "espacamento"
+      ],
+      "doc": "docs/auto-layout.md"
+    },
+    {
+      "id": "photoshop/auto-layout",
+      "titulo": "Aplicar auto layout ao grupo",
+      "descricao": "Organiza camadas de um grupo em linha ou coluna com espaçamento, preenchimento, alinhamento e quebra, gravando a regra no nome do grupo.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "auto-layout",
+      "arquivo": "apps/photoshop/scripts/auto-layout.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "auto-layout",
+        "layout",
+        "camadas",
+        "espacamento",
+        "alinhamento"
+      ],
+      "doc": "docs/auto-layout.md"
+    },
+    {
+      "id": "photoshop/auto-layout-reaplicar",
+      "titulo": "Reaplicar auto layout nos grupos",
+      "descricao": "Recalcula e reposiciona automaticamente os grupos etiquetados com auto layout (do interno ao externo) após mudanças de conteúdo.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "auto-layout",
+      "arquivo": "apps/photoshop/scripts/auto-layout-reaplicar.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "auto-layout",
+        "layout",
+        "camadas",
+        "atualizar"
+      ],
+      "doc": "docs/auto-layout.md"
+    },
+    {
+      "id": "photoshop/criar-papel-padrao",
+      "titulo": "Criar documento em papel padrão",
+      "descricao": "Cria novo documento ou ajusta a tela do PSD nos papéis padrão Nobel (T9, T8, T4) e formatos gráficos/ISO (A4, A5, A3, SRA3 e outros) com sangria, guias e DPI.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "papel",
+      "arquivo": "apps/photoshop/scripts/criar-papel-padrao.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "papel",
+        "nobel",
+        "documento",
+        "formato",
+        "a4",
+        "a5",
+        "t4",
+        "t8",
+        "t9",
+        "guias"
+      ]
+    },
+    {
+      "id": "photoshop/criar-peca-padrao",
+      "titulo": "Criar peça gráfica padrão",
+      "descricao": "Cria novo documento ou ajusta a tela nas medidas das peças mais comuns (cartão 90×50, panfletos 140×100, 140×200, 100×150, A4, A5, tags, etiquetas e outras) com sangria e guias.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "peca",
+      "arquivo": "apps/photoshop/scripts/criar-peca-padrao.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "peca",
+        "cartao",
+        "panfleto",
+        "folder",
+        "etiqueta",
+        "documento",
+        "sangria"
+      ]
+    },
+    {
+      "id": "photoshop/criar-textos-precos",
+      "titulo": "Criar cartazes de preço em série",
+      "descricao": "Gera novos PSDs a partir dos modelos de 1 ou 2 dígitos com nome, preços DE/POR, unidade UN ou /KG e foto vinculada ou incorporada sem fechar.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "precos",
+      "arquivo": "apps/photoshop/scripts/criar-textos-precos.jsx",
+      "versao": "1.1.0",
+      "tags": [
+        "ofertas",
+        "texto",
+        "precos",
+        "modelos",
+        "lote",
+        "imagens"
+      ],
+      "doc": "docs/textos-e-precos.md"
+    },
+    {
+      "id": "photoshop/editar-textos-precos-rapido",
+      "titulo": "Editar textos e preços no PSD",
+      "descricao": "Atualiza produto, preços DE/POR e unidade UN ou /KG no PSD aberto, alternando entre modelos de 1 e 2 dígitos com ajuste de tela e guias.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "precos",
+      "arquivo": "apps/photoshop/scripts/editar-textos-precos-rapido.jsx",
+      "versao": "2.0.0",
+      "tags": [
+        "ofertas",
+        "texto",
+        "precos",
+        "modelos",
+        "guias"
+      ],
+      "doc": "docs/textos-e-precos.md"
+    },
+    {
+      "id": "photoshop/exportar-camadas",
+      "titulo": "Exportar camadas em lote",
+      "descricao": "Salva cada camada ou grupo visível do nível superior como PNG, JPG ou PSD separado, com opção de aparar áreas transparentes.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "exportar",
+      "arquivo": "apps/photoshop/scripts/exportar-camadas.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "export",
+        "camadas",
+        "lote"
+      ]
+    },
+    {
+      "id": "photoshop/gerar-ofertas-preto-dourado",
+      "titulo": "Gerar ofertas preto e dourado",
+      "descricao": "Cria layouts Story (1080×1920) ou Horizontal (1920×1080) com formas vetoriais, guias, selos e fotos; no PSD aberto atualiza só o que mudou.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "ofertas",
+      "arquivo": "apps/photoshop/scripts/gerar-ofertas-preto-dourado.jsx",
+      "versao": "2.0.0",
+      "tags": [
+        "ofertas",
+        "layout",
+        "textos",
+        "imagens",
+        "varejo",
+        "guias"
+      ],
+      "doc": "apps/photoshop/docs/ofertas-preto-dourado.md"
+    },
+    {
+      "id": "photoshop/guias-selecao-margem",
+      "titulo": "Criar remendo de adesivo com margem",
+      "descricao": "Marca guias ao redor da seleção, amplia pela margem informada em mm e gera um novo PSD mesclado na escala e perfil de cor originais.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "remendo",
+      "arquivo": "apps/photoshop/scripts/guias-selecao-margem.jsx",
+      "versao": "1.1.0",
+      "tags": [
+        "remendo",
+        "adesivo",
+        "guias",
+        "margem",
+        "arte-final"
+      ],
+      "doc": "docs/guias-e-sangria.md"
+    },
+    {
+      "id": "photoshop/marcas-medida",
+      "titulo": "Criar cota de medida na seleção",
+      "descricao": "Desenha linhas de cota vetoriais e rótulo editável (largura, altura ou ambos em px, mm, cm ou pt) sobre a seleção atual sem abrir diálogo.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "cotas",
+      "arquivo": "apps/photoshop/scripts/marcas-medida.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "medida",
+        "cota",
+        "especificacao",
+        "handoff",
+        "selecao"
+      ],
+      "doc": "docs/marcas-medida.md"
+    },
+    {
+      "id": "photoshop/marcas-medida-opcoes",
+      "titulo": "Configurar cotas de medida",
+      "descricao": "Define eixo, unidade, casas decimais, posição da linha, fonte e tamanho das cotas de medida; salva para o atalho e marca a seleção atual.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "cotas",
+      "arquivo": "apps/photoshop/scripts/marcas-medida-opcoes.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "medida",
+        "cota",
+        "especificacao",
+        "handoff",
+        "opcoes"
+      ],
+      "doc": "docs/marcas-medida.md"
+    },
+    {
+      "id": "photoshop/redimensionar-lote",
+      "titulo": "Redimensionar imagens em lote",
+      "descricao": "Abre os arquivos de uma pasta, reduz proporcionalmente até o lado máximo em px e salva em JPG ou PNG na pasta de saída sem tocar nos originais.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "redimensionar",
+      "arquivo": "apps/photoshop/scripts/redimensionar-lote.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "lote",
+        "redimensionar",
+        "export"
+      ]
+    },
+    {
+      "id": "photoshop/sangria-guias-canvas",
+      "titulo": "Adicionar sangria e guias no canvas",
+      "descricao": "Amplia a tela de pintura com sangria uniforme sem redimensionar a arte e insere guias marcando a linha de corte e a borda externa.",
+      "app": "photoshop",
+      "tipo": "script",
+      "icone": "sangria",
+      "arquivo": "apps/photoshop/scripts/sangria-guias-canvas.jsx",
+      "versao": "1.0.0",
+      "tags": [
+        "sangria",
+        "guias",
+        "canvas",
+        "arte-final"
+      ],
+      "doc": "docs/guias-e-sangria.md"
+    },
+    {
+      "id": "tracedraw/deslocamento-expandir-contorno",
+      "titulo": "Gerar contorno deslocado e expandido",
+      "descricao": "Gera caminho deslocado do PathData selecionado (cantos Mitra, Arredondado ou Chanfrado), limpa preenchimento e aplica traço técnico CMYK/RGB.",
+      "app": "tracedraw",
+      "tipo": "script",
+      "icone": "contorno-offset",
+      "arquivo": "apps/tracedraw/scripts/deslocamento-expandir-contorno.js",
+      "versao": "1.0.0",
+      "tags": [
+        "offset",
+        "deslocamento",
+        "contorno",
+        "curva",
+        "tracedraw"
+      ],
+      "doc": "docs/ferramentas-vetor.md"
+    },
+    {
+      "id": "tracedraw/margem-seguranca-guias",
+      "titulo": "Criar margem de segurança interna (guias)",
+      "descricao": "Cria quadro retangular de margem de segurança (mm) na camada 06_GUIAS bloqueada para a página ativa ou todas (configure no topo do script).",
+      "app": "tracedraw",
+      "tipo": "script",
+      "icone": "guia-interna",
+      "arquivo": "apps/tracedraw/scripts/margem-seguranca-guias.js",
+      "versao": "1.0.0",
+      "tags": [
+        "guias",
+        "margem",
+        "seguranca",
+        "tracedraw"
+      ],
+      "doc": "docs/ferramentas-vetor.md"
+    },
+    {
+      "id": "tracedraw/texto-dimensoes-objeto",
+      "titulo": "Cotar dimensões da seleção em texto",
+      "descricao": "Calcula a caixa delimitadora da seleção e cria texto artístico com Largura × Altura na unidade escolhida dentro da camada 01_TEXTOS.",
+      "app": "tracedraw",
+      "tipo": "script",
+      "icone": "cotas",
+      "arquivo": "apps/tracedraw/scripts/texto-dimensoes-objeto.js",
+      "versao": "1.0.0",
+      "tags": [
+        "dimensoes",
+        "medida",
+        "texto",
+        "cota",
+        "tracedraw"
+      ],
+      "doc": "docs/ferramentas-vetor.md"
+    }
+  ]
+}

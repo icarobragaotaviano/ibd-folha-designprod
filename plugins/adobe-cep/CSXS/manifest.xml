@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionManifest Version="8.0" ExtensionBundleId="com.ibd.cep.ferramentas" ExtensionBundleVersion="0.1.0"
+  ExtensionBundleName="IBD Ferramentas"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ExtensionList>
+    <Extension Id="com.ibd.cep.ferramentas.panel" Version="0.1.0" />
+  </ExtensionList>
+  <ExecutionEnvironment>
+    <HostList>
+      <Host Name="ILST" Version="[22.0,99.9]" />
+      <Host Name="AEFT" Version="[15.0,99.9]" />
+      <Host Name="IDSN" Version="[14.0,99.9]" />
+      <Host Name="PHXS" Version="[19.0,99.9]" />
+      <Host Name="PHSP" Version="[19.0,99.9]" />
+    </HostList>
+    <LocaleList>
+      <Locale Code="All" />
+    </LocaleList>
+    <RequiredRuntimeList>
+      <RequiredRuntime Name="CSXS" Version="8.0" />
+    </RequiredRuntimeList>
+  </ExecutionEnvironment>
+  <DispatchInfoList>
+    <Extension Id="com.ibd.cep.ferramentas.panel">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./index.html</MainPath>
+          <ScriptPath>./host/runner.jsx</ScriptPath>
+          <CEFCommandLine>
+            <Parameter>--allow-file-access-from-files</Parameter>
+          </CEFCommandLine>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>IBD Ferramentas</Menu>
+          <Geometry>
+            <Size>
+              <Height>540</Height>
+              <Width>320</Width>
+            </Size>
+            <MinSize>
+              <Height>260</Height>
+              <Width>250</Width>
+            </MinSize>
+            <MaxSize>
+              <Height>1600</Height>
+              <Width>1200</Width>
+            </MaxSize>
+          </Geometry>
+          <Icons>
+            <Icon Type="Normal">./icons/ibd-claro.png</Icon>
+            <Icon Type="RollOver">./icons/ibd-claro.png</Icon>
+            <Icon Type="DarkNormal">./icons/ibd-escuro.png</Icon>
+            <Icon Type="DarkRollOver">./icons/ibd-escuro.png</Icon>
+          </Icons>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>

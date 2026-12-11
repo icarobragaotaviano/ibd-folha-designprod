@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IBD Ferramentas</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="cabecalho">
+      <div class="cabecalho-linha">
+        <div class="titulo-grupo">
+          <span class="badge-marca" id="marca">IBD</span>
+          <div class="titulo-texto">
+            <h1 id="titulo-painel">DesignProd</h1>
+            <span class="contexto"><span id="nome-host">Illustrator</span> · <span id="versao">v0.1.0</span></span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <nav id="vistas-painel" class="vistas-painel" aria-label="Área de trabalho" hidden>
+      <button type="button" id="abrir-ferramentas" aria-controls="vista-ferramentas" aria-pressed="true">Ferramentas</button>
+      <button type="button" id="abrir-folha" aria-controls="folha-painel" aria-pressed="false">Imposição</button>
+    </nav>
+
+    <main class="workspace-cep">
+      <section id="vista-ferramentas" class="vista-cep" aria-label="Ferramentas">
+        <div class="barra-busca">
+          <input id="filtro" type="text" placeholder="Buscar ferramenta" aria-label="Buscar ferramentas" />
+          <select id="sel-app" aria-label="Software ativo">
+            <option value="illustrator">Illustrator</option>
+            <option value="aftereffects">After Effects</option>
+            <option value="indesign">InDesign</option>
+            <option value="photoshop">Photoshop</option>
+          </select>
+        </div>
+
+        <nav class="abas" id="abas" role="tablist" aria-label="Visão das ferramentas">
+          <button type="button" class="aba" data-aba="todos" role="tab" aria-selected="true">Todos</button>
+          <button type="button" class="aba" data-aba="favoritos" role="tab" aria-selected="false">★ Favoritos <span class="aba-badge" id="fav-contador">0</span></button>
+        </nav>
+
+        <div class="barra-ferramentas">
+          <span id="rotulo-visualizacao">Visualização</span>
+          <select id="sel-categoria" aria-label="Categoria de ferramentas" hidden>
+            <option value="">Todas as categorias</option>
+          </select>
+          <div class="modo-grupo">
+            <button type="button" id="modo-grade" class="modo-btn" title="Ver em grade" aria-label="Ver em grade" aria-pressed="true">
+              <svg xmlns="http://www.w3.org/2000/svg" height="15" viewBox="0 -960 960 960" width="15" fill="currentColor" aria-hidden="true" focusable="false"><path d="M120-520v-320h320v320H120Zm0 400v-320h320v320H120Zm400-400v-320h320v320H520Zm0 400v-320h320v320H520ZM200-600h160v-160H200v160Zm400 0h160v-160H600v160Zm0 400h160v-160H600v160Zm-400 0h160v-160H200v160Zm400-400Zm0 240Zm-240 0Zm0-240Z"/></svg>
+            </button>
+            <button type="button" id="modo-lista" class="modo-btn" title="Ver em lista" aria-label="Ver em lista" aria-pressed="false">
+              <svg xmlns="http://www.w3.org/2000/svg" height="15" viewBox="0 -960 960 960" width="15" fill="currentColor" aria-hidden="true" focusable="false"><path d="M360-240h440v-107H360v107ZM160-613h120v-107H160v107Zm0 187h120v-107H160v107Zm0 186h120v-107H160v107Zm200-186h440v-107H360v107Zm0-187h440v-107H360v107ZM160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Z"/></svg>
+            </button>
+            <button type="button" id="btn-gerenciar" class="modo-btn modo-btn-gerenciar" title="Mostrar ou ocultar ferramentas" aria-label="Mostrar ou ocultar ferramentas" aria-pressed="false">
+              <svg xmlns="http://www.w3.org/2000/svg" height="15" viewBox="0 -960 960 960" width="15" fill="currentColor" aria-hidden="true" focusable="false"><path d="M480-320q75 0 127.5-52.5T660-500q0-75-52.5-127.5T480-680q-75 0-127.5 52.5T300-500q0 75 52.5 127.5T480-320Zm0-72q-45 0-76.5-31.5T372-500q0-45 31.5-76.5T480-608q45 0 76.5 31.5T588-500q0 45-31.5 76.5T480-392Zm0 192q-146 0-266-81.5T40-500q54-137 174-218.5T480-800q146 0 266 81.5T920-500q-54 137-174 218.5T480-200Zm0-300Zm0 220q113 0 207.5-59.5T832-500q-50-101-144.5-160.5T480-720q-113 0-207.5 59.5T128-500q50 101 144.5 160.5T480-280Z"/></svg>
+              <span class="ocultas-badge" id="ocultas-badge" hidden>0</span>
+            </button>
+          </div>
+        </div>
+        <div class="atalhos-ilustrador" id="atalhos-documento" hidden>
+          <button type="button" data-script="illustrator/organizacao-documento">Organizar documento</button>
+          <button type="button" data-script="illustrator/retangulo-prancheta">Retângulo da prancheta</button>
+          <button type="button" data-script="illustrator/preflight-digital">Preflight digital</button>
+        </div>
+        <div id="lista" class="lista"></div>
+      </section>
+
+      <section id="folha-painel" class="vista-cep folha-painel" aria-labelledby="folha-titulo" hidden>
+        <div class="folha-conteudo">
+          <div class="atalhos-ilustrador" id="atalhos-imposicao" hidden>
+            <button type="button" data-script="illustrator/imposicao-livretos">Livretos</button>
+            <button type="button" data-script="illustrator/imposicao-frente-verso">Frente e verso</button>
+          </div>
+          <p id="status-imposicao" class="status-atalho" role="status" hidden></p>
+          <div class="folha-cab-os">
+            <div>
+              <h2 id="folha-titulo"><span id="icone-folha"></span> Folha · Imposição F4</h2>
+              <p class="folha-descricao">Peças avulsas, editorial, repetição, gang automático, rotativas multibobina e conectores JDF/PPF/PS.</p>
+            </div>
+            <span id="folha-estado-badge" class="folha-estado-badge">Rascunho · rev. 0</span>
+          </div>
+          <div class="folha-modos" role="tablist" aria-label="Modo de imposição">
+            <button type="button" id="folha-modo-avulsas" class="folha-btn-mini" role="tab" aria-pressed="true">Peças avulsas</button>
+            <button type="button" id="folha-modo-editorial" class="folha-btn-mini" role="tab" aria-pressed="false">Editorial / Cadernos</button>
+            <button type="button" id="folha-modo-repeticao" class="folha-btn-mini" role="tab" aria-pressed="false">Repetição / Rótulos</button>
+            <button type="button" id="folha-modo-gang" class="folha-btn-mini" role="tab" aria-pressed="false">Gang automático</button>
+            <button type="button" id="folha-modo-rotativa" class="folha-btn-mini" role="tab" aria-pressed="false">Rotativa / Bobinas</button>
+          </div>
+          <div class="folha-layout">
+            <form id="folha-form" class="folha-parametros">
+              <fieldset class="folha-bloco">
+                <legend>1 · OS e fontes</legend>
+                <div class="folha-par">
+                  <label>OS (XXXX-XXXXXX) <input id="folha-os" name="os" type="text" maxlength="40" value="2026-000001" placeholder="1234-000125"></label>
+                  <label>Cliente <input id="folha-cliente" name="cliente" type="text" maxlength="60" placeholder="Opcional"></label>
+                </div>
+                <label style="margin-top:8px">Arte da frente (PDF, AI, EPS, PSD, TIFF, JPEG ou PNG)
+                  <div class="folha-fonte-linha">
+                    <span id="folha-nome-frente" class="folha-fonte-nome">Sem arquivo vinculado (gera modelo ou pede ao criar)</span>
+                    <button id="folha-escolher-frente" type="button" class="folha-btn-mini">Escolher…</button>
+                  </div>
+                </label>
+                <div class="folha-trio">
+                  <label>Tipo <select id="folha-tipo-frente" name="tipoFrente"><option value="conteudo">Conteúdo</option><option value="branco_intencional">Branco</option><option value="reservado">Reservado</option></select></label>
+                  <label>Página <input id="folha-pag-frente" name="pagFrente" type="number" min="1" step="1" value="1" required></label>
+                  <label>Caixa PDF <select id="folha-caixa-frente" name="caixaFrente"><option value="BleedBox">BleedBox</option><option value="TrimBox">TrimBox</option><option value="CropBox">CropBox</option><option value="MediaBox">MediaBox</option><option value="ArtBox">ArtBox</option></select></label>
+                </div>
+
+                <div id="folha-bloco-verso" hidden>
+                  <label style="margin-top:8px">Arte do verso (deixe vazio para usar o mesmo PDF da frente)
+                    <div class="folha-fonte-linha">
+                      <span id="folha-nome-verso" class="folha-fonte-nome">Mesma fonte da frente (pág. 2)</span>
+                      <button id="folha-escolher-verso" type="button" class="folha-btn-mini">Escolher…</button>
+                    </div>
+                  </label>
+                  <div class="folha-trio">
+                    <label>Tipo <select id="folha-tipo-verso" name="tipoVerso"><option value="conteudo">Conteúdo</option><option value="branco_intencional">Branco</option><option value="reservado">Reservado</option></select></label>
+                    <label>Página <input id="folha-pag-verso" name="pagVerso" type="number" min="1" step="1" value="2" required></label>
+                    <label>Caixa PDF <select id="folha-caixa-verso" name="caixaVerso"><option value="BleedBox">BleedBox</option><option value="TrimBox">TrimBox</option><option value="CropBox">CropBox</option><option value="MediaBox">MediaBox</option><option value="ArtBox">ArtBox</option></select></label>
+                  </div>
+                </div>
+              </fieldset>
+
+              <fieldset class="folha-bloco">
+                <legend>2 · Folha de máquina e virada</legend>
+                <label id="folha-dimensoes-wrap">Prancheta
+                  <select id="folha-dimensoes">
+                    <option value="folha">Usar folha de máquina</option>
+                    <option value="grade">Ajustar à montagem (colunas × linhas)</option>
+                    <option value="fracionaria">Grade fracionária · corte seco (T01)</option>
+                  </select>
+                </label>
+                <label id="folha-papel-opcao">Formato
+                  <select id="folha-formato"><option value="">Personalizado</option></select>
+                </label>
+                <div id="folha-papel-medidas" class="folha-par">
+                  <label>Largura (mm) <input name="sw" type="number" min="0.1" step="any" value="328" required></label>
+                  <label>Altura (mm) <input name="sh" type="number" min="0.1" step="any" value="478" required></label>
+                </div>
+                <div id="folha-grade-medidas" class="folha-par" hidden>
+                  <label>Colunas <input name="colunas" type="number" min="1" max="600" step="1" value="3" required disabled></label>
+                  <label>Linhas <input name="linhas" type="number" min="1" max="600" step="1" value="3" required disabled></label>
+                </div>
+                <div id="folha-virada-wrap" class="folha-par" style="margin-top:8px">
+                  <label>Estilo de trabalho
+                    <select id="folha-estilo" name="style">
+                      <option value="single">Uma face</option>
+                      <option value="sheetwise">Frente e verso (sheetwise)</option>
+                      <option value="turn">Tira-retira lateral (work-and-turn)</option>
+                      <option value="tumble">Tira-retira cabeça/pé (work-and-tumble)</option>
+                      <option value="perfector">Reversão em máquina (perfector)</option>
+                    </select>
+                  </label>
+                  <label>Eixo da virada
+                    <select id="folha-eixo" name="eixoVirada">
+                      <option value="">Padrão do estilo</option>
+                      <option value="lateral">Lateral (esq. ↔ dir.)</option>
+                      <option value="topo_pe">Cabeça / pé (180°)</option>
+                    </select>
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset class="folha-bloco">
+                <legend>3 · Peça / Página acabada</legend>
+                <div class="folha-par">
+                  <label>Largura (mm) <input name="pw" type="number" min="0.1" step="any" value="90" required></label>
+                  <label>Altura (mm) <input name="ph" type="number" min="0.1" step="any" value="50" required></label>
+                  <label>Sangria (mm) <input name="bleed" type="number" min="0" step="any" value="3" required></label>
+                  <label>Tiragem <input name="qty" type="number" min="1" step="1" value="1000" required></label>
+                </div>
+              </fieldset>
+
+              <fieldset id="folha-bloco-editorial" class="folha-bloco" hidden>
+                <legend>3B · Cadernos, dobra e compensações (F2)</legend>
+                <div class="folha-par">
+                  <label>Padrão de dobra
+                    <select id="folha-padrao-dobra">
+                      <option value="F4-1">F4-1 · 4 págs. (2×1)</option>
+                      <option value="F8-1">F8-1 · 8 págs. (2×2)</option>
+                      <option value="F8-2">F8-2 · 8 págs. paralelo (4×1)</option>
+                      <option value="F12-1">F12-1 · 12 págs. (3×2)</option>
+                      <option value="F16-1">F16-1 · 16 págs. (4×2)</option>
+                      <option value="LOOSE-2">LOOSE-2 · Folhas soltas / Wire-o</option>
+                    </select>
+                  </label>
+                  <label>Acabamento
+                    <select id="folha-encadernacao">
+                      <option value="saddle">Canoa / Grampo</option>
+                      <option value="perfect">Lombada quadrada</option>
+                      <option value="sewn">Costurado</option>
+                      <option value="wireo">Wire-o</option>
+                      <option value="spiral">Espiral</option>
+                      <option value="come_and_go">Come and Go</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="folha-trio">
+                  <label>Páginas <input id="folha-paginas" type="number" min="2" step="1" value="8"></label>
+                  <label>Espess. (mm) <input id="folha-espessura" type="number" min="0.03" step="0.01" value="0.10"></label>
+                  <label>Encadernação
+                    <select id="folha-lado-enc">
+                      <option value="esquerda">Esquerda (LTR)</option>
+                      <option value="direita">Direita (RTL)</option>
+                      <option value="topo">Topo (bloco)</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="folha-par" style="margin-top:8px">
+                  <label>Shingling (creep)
+                    <select id="folha-creep-modo">
+                      <option value="auto">Automático (espessura)</option>
+                      <option value="manual">Manual (mm)</option>
+                      <option value="zero">Desligado</option>
+                    </select>
+                  </label>
+                  <label>Creep manual (mm) <input id="folha-creep-mm" type="number" min="0" step="0.05" value="0"></label>
+                </div>
+                <div class="folha-trio">
+                  <label>Bottling
+                    <select id="folha-bottling-modo">
+                      <option value="zero">Desligado</option>
+                      <option value="manual">Manual (°)</option>
+                      <option value="progressivo">Progressivo (°)</option>
+                    </select>
+                  </label>
+                  <label>Ângulo (°) <input id="folha-bottling-deg" type="number" min="-10" max="10" step="0.1" value="0"></label>
+                  <label>Pivô
+                    <select id="folha-bottling-pivo">
+                      <option value="lombada_centro">Lombada centro</option>
+                      <option value="lombada_pe">Lombada pé</option>
+                      <option value="lombada_cabeca">Lombada cabeça</option>
+                      <option value="centro">Centro página</option>
+                    </select>
+                  </label>
+                </div>
+                <div id="folha-wireo-opcoes" class="folha-par" style="margin-top:8px" hidden>
+                  <label>Furo Wire-o (mm) <input id="folha-furo-mm" type="number" min="0" step="0.5" value="11"></label>
+                  <label>Segurança (mm) <input id="folha-seguranca-furo-mm" type="number" min="0" step="0.5" value="3"></label>
+                </div>
+                <div class="folha-pilha" style="margin-top:8px">
+                  <label class="folha-check"><input id="folha-marca-dobra" type="checkbox" checked> <span>Marcas de dobra e testemunhas</span></label>
+                  <label class="folha-check"><input id="folha-marca-alceamento" type="checkbox" checked> <span>Escada de alceamento (lombada)</span></label>
+                </div>
+              </fieldset>
+
+              <fieldset id="folha-bloco-repeticao" class="folha-bloco" hidden>
+                <legend>3C · Repetição, rótulos e escalonamento (R09)</legend>
+                <div class="folha-par">
+                  <label>Colunas <input id="folha-rep-cols" type="number" min="1" max="100" step="1" value="3"></label>
+                  <label>Linhas <input id="folha-rep-rows" type="number" min="1" max="100" step="1" value="6"></label>
+                  <label>Passo X (mm) <input id="folha-rep-passo-x" type="number" min="1" step="any" value="98"></label>
+                  <label>Passo Y (mm) <input id="folha-rep-passo-y" type="number" min="1" step="any" value="58"></label>
+                </div>
+                <div class="folha-par" style="margin-top:8px">
+                  <label>Escalonamento
+                    <select id="folha-rep-esc-eixo">
+                      <option value="nenhum">Nenhum</option>
+                      <option value="linha">Por linha (eixo X)</option>
+                      <option value="coluna">Por coluna (eixo Y)</option>
+                    </select>
+                  </label>
+                  <label>Deslocamento (mm) <input id="folha-rep-esc-mm" type="number" min="0" step="any" value="15"></label>
+                </div>
+                <div class="folha-par" style="margin-top:8px">
+                  <label>Preenchimento SKUs
+                    <select id="folha-rep-preench">
+                      <option value="todos">Todos iguais</option>
+                      <option value="por_coluna">Alternar por coluna</option>
+                      <option value="por_linha">Alternar por linha</option>
+                      <option value="xadrez">Xadrez</option>
+                    </select>
+                  </label>
+                  <label>Gap mín. faca (mm) <input id="folha-rep-gap-faca" type="number" min="0" step="any" value="3"></label>
+                </div>
+                <label style="margin-top:8px">SKUs (separados por vírgula) <input id="folha-rep-skus" type="text" value="SKU-A, SKU-B"></label>
+                <label class="folha-check" style="margin-top:8px"><input id="folha-rep-rot-alt" type="checkbox"> <span>Rotação alternada 0° / 180°</span></label>
+              </fieldset>
+
+              <fieldset id="folha-bloco-gang" class="folha-bloco" hidden>
+                <legend>3D · Gang automático multi-SKU guilhotinável (R11)</legend>
+                <div class="folha-trio">
+                  <label>Custo folha <input id="folha-gang-custo-folha" type="number" min="0" step="0.1" value="1.2"></label>
+                  <label>Custo acerto <input id="folha-gang-custo-acerto" type="number" min="0" step="1" value="80"></label>
+                  <label>Sobra máx. (%) <input id="folha-gang-sobra-max" type="number" min="0" max="100" step="1" value="25"></label>
+                </div>
+                <label style="margin-top:8px">Lista de SKUs (1 por linha: <code>ID; L; A; Tiragem; Sangria</code>)
+                  <textarea id="folha-gang-skus" class="folha-textarea" rows="4">SKU-A; 90; 50; 1000; 3
+SKU-B; 90; 50; 3000; 3
+SKU-C; 90; 50; 6000; 3</textarea>
+                </label>
+              </fieldset>
+
+              <fieldset id="folha-bloco-rotativa" class="folha-bloco" hidden>
+                <legend>3E · Rotativa multibobina e crescimento de banda (R16 · R17)</legend>
+                <div class="folha-trio">
+                  <label>Bobinas <input id="folha-rot-bobinas" type="number" min="1" max="6" step="1" value="2"></label>
+                  <label>Larg. bobina (mm) <input id="folha-rot-largura" type="number" min="200" step="1" value="840"></label>
+                  <label>Cutoff (mm) <input id="folha-rot-cutoff" type="number" min="200" step="1" value="578"></label>
+                </div>
+                <div class="folha-trio">
+                  <label>Fitas / bobina <input id="folha-rot-fitas" type="number" min="1" max="4" step="1" value="2"></label>
+                  <label>Web growth/un. (mm) <input id="folha-rot-growth" type="number" min="0" step="0.02" value="0.12"></label>
+                  <label>Dobradeira
+                    <select id="folha-rot-modo">
+                      <option value="straight">Straight (2 cópias/rev.)</option>
+                      <option value="collect">Collect (1 cópia/rev.)</option>
+                    </select>
+                  </label>
+                </div>
+              </fieldset>
+
+              <details class="folha-detalhe">
+                <summary>Refile, pinça e fibra</summary>
+                <div class="folha-pilha">
+                  <label>Refile <select name="corte"><option value="duplo">Duplo · Sangrias independentes</option><option value="simples">Simples · Corte compartilhado</option></select></label>
+                  <label>Folga extra entre sangrias (mm) <input name="folga" type="number" min="0" step="any" value="0" required></label>
+                  <label>Orientação <select name="orientation"><option value="auto">Melhor grade uniforme</option><option value="normal">0°</option><option value="rotate">90°</option><option value="mixed">Corte misto</option></select></label>
+                  <div class="folha-par">
+                    <label>Margem técnica (mm) <input name="margem" type="number" min="0" step="any" value="5" required></label>
+                    <label>Pinça (mm) <input name="pinca" type="number" min="0" step="any" value="12" required></label>
+                  </div>
+                  <label>Lado da pinça <select name="pincaLado"><option value="bottom">Inferior</option><option value="top">Superior</option><option value="left">Esquerdo</option><option value="right">Direito</option></select></label>
+                  <label>Fibra da folha <select name="grain"><option value="none">Não informada</option><option value="x">Paralela à largura</option><option value="y">Paralela à altura</option></select></label>
+                  <label>Eixo do vinco <select name="pieceGrain"><option value="free">Sem restrição</option><option value="width">Paralelo à largura da peça</option><option value="height">Paralelo à altura da peça</option></select></label>
+                </div>
+              </details>
+
+              <div class="folha-acoes">
+                <button class="folha-acao primaria" type="submit">Calcular montagem</button>
+                <div class="folha-importar">
+                  <input id="folha-arquivo" type="file" accept=".json,.jdf,.xml,.tpl,.job,.smk,.pjtf,application/json,application/xml,text/xml">
+                  <label class="folha-acao" for="folha-arquivo">Importar JSON / JDF / Legado</label>
+                </div>
+              </div>
+            </form>
+
+            <section class="folha-resultado" aria-labelledby="folha-titulo-previa">
+              <div class="folha-superficie">
+                <h3 id="folha-titulo-previa" tabindex="-1">4 · Conferência da folha</h3>
+                <p id="folha-previa" class="folha-contexto" role="status">Calcule a montagem ou importe um plano.</p>
+                <dl id="folha-metricas" class="folha-metricas" hidden>
+                  <div><dt>Poses</dt><dd id="folha-poses"></dd></div>
+                  <div><dt>Uso da folha</dt><dd id="folha-rendimento"></dd></div>
+                  <div><dt>Folhas / Chapas</dt><dd id="folha-total"></dd></div>
+                </dl>
+
+                <div id="folha-barra-previa" class="folha-barra-previa" hidden>
+                  <div id="folha-vistas-face" class="folha-vistas-face" role="group" aria-label="Vista da face">
+                    <select id="folha-seletor-forma" class="folha-seletor-forma" aria-label="Forma ativa" hidden></select>
+                    <button type="button" id="folha-ver-frente" class="folha-btn-mini" aria-pressed="true">Frente</button>
+                    <button type="button" id="folha-ver-verso" class="folha-btn-mini" aria-pressed="false" hidden>Verso (impressor)</button>
+                    <button type="button" id="folha-ver-sobrepor" class="folha-btn-mini" aria-pressed="false" hidden>Sobrepor à frente</button>
+                  </div>
+                  <div class="folha-zoom-grupo">
+                    <button type="button" id="folha-zoom-menos" class="folha-btn-mini" title="Reduzir zoom">−</button>
+                    <span id="folha-zoom-label" class="folha-zoom-label">100%</span>
+                    <button type="button" id="folha-zoom-mais" class="folha-btn-mini" title="Ampliar zoom">+</button>
+                    <button type="button" id="folha-ler-selecao" class="folha-btn-mini" title="Ler item selecionado no Illustrator">Ler AI</button>
+                  </div>
+                </div>
+
+                <figure id="folha-provador" class="folha-provador" hidden>
+                  <div class="folha-palco-wrap">
+                    <svg id="folha-diagrama" role="img" aria-label="Prévia geométrica da folha"></svg>
+                  </div>
+                  <figcaption class="folha-legenda">
+                    <span><i class="legenda-corte"></i> Frente (A ↑)</span>
+                    <span><i class="legenda-verso"></i> Verso (B ↑)</span>
+                    <span><i class="legenda-sangria"></i> Sangria</span>
+                    <span><i class="legenda-pinca"></i> Pinça</span>
+                    <span><i class="legenda-eixo"></i> Eixo / Furação</span>
+                    <span><i class="legenda-dobra"></i> Dobra</span>
+                    <span><i class="legenda-branco"></i> Branco</span>
+                  </figcaption>
+                </figure>
+
+                <div id="folha-inspetor-pos" class="folha-inspetor-pos" hidden>
+                  <strong id="folha-pos-titulo">Posição selecionada</strong>
+                  <span id="folha-pos-meta" class="folha-inspetor-meta"></span>
+                  <div class="folha-inspetor-acoes">
+                    <button type="button" id="folha-pos-travar" class="folha-btn-mini">Travar pose</button>
+                    <button type="button" id="folha-pos-branco" class="folha-btn-mini">Marcar branco</button>
+                    <button type="button" id="folha-pos-localizar" class="folha-btn-mini">Localizar no AI</button>
+                  </div>
+                </div>
+
+                <ul id="folha-diagnosticos" class="folha-diagnosticos" aria-live="polite" hidden></ul>
+              </div>
+
+              <section class="folha-superficie folha-saida" aria-labelledby="folha-titulo-saida">
+                <h3 id="folha-titulo-saida">5 · Gerar e liberar no Illustrator</h3>
+                <label>Tipo de saída <select id="folha-saida">
+                  <option value="pacote-v2">Pacote v2 · AI + PDF + Relatório</option>
+                  <option value="producao">Modelo CMYK rápido (face única)</option>
+                  <option value="vinculada">Vincular arquivo único (face única)</option>
+                  <option value="prova">Prova geométrica no documento aberto</option>
+                  <option value="selecao">Repetir seleção no documento</option>
+                </select></label>
+
+                <label class="folha-check" id="folha-sangrada-opcao"><input id="folha-sangrada" type="checkbox" checked> <span>Arquivo inclui a sangria informada</span></label>
+                <p id="folha-formatos-arte" class="folha-contexto">PDF/AI usam página e caixa selecionadas em 1:1. PSD, TIFF, JPEG e PNG preenchem a pose com recorte central.</p>
+
+                <details id="folha-marcas" class="folha-detalhe">
+                  <summary>Marcas, barra de controle e slug</summary>
+                  <div class="folha-pilha">
+                    <div class="folha-par">
+                      <label>Afastamento (mm) <input id="folha-offset" type="number" min="0" step="any" value="3.5" required></label>
+                      <label>Comprimento (mm) <input id="folha-comprimento" type="number" min="0.1" step="any" value="5" required></label>
+                    </div>
+                    <label>Traço (pt) <input id="folha-stroke" type="number" min="0.25" max="0.5" step="any" value="0.35" required></label>
+                    <label class="folha-check"><input id="folha-confinar-sangria" type="checkbox"> <span>Confinar marcas na faixa externa da sangria (T02)</span></label>
+                    <label class="folha-check"><input id="folha-registro" type="checkbox" checked> <span>Miras de registro (Registro nativo)</span></label>
+                    <label class="folha-check"><input id="folha-barra" type="checkbox"> <span>Barra de controle CMYK (14 patches)</span></label>
+                    <div id="folha-patches" class="folha-par" hidden>
+                      <label>Largura do patch (mm) <input id="folha-patch-w" type="number" min="0.1" step="any" value="5" required></label>
+                      <label>Altura do patch (mm) <input id="folha-patch-h" type="number" min="0.1" step="any" value="5" required></label>
+                    </div>
+                  </div>
+                </details>
+
+                <div id="folha-opcoes-v2" class="folha-pilha">
+                  <label>Preset PDF do Illustrator
+                    <select id="folha-preset-pdf"><option value="">Padrão do Illustrator</option></select>
+                  </label>
+                  <label class="folha-check"><input id="folha-salvar-ai" type="checkbox" checked> <span>Salvar AI mestre com vínculos</span></label>
+                  <label id="folha-salvar-opcao" class="folha-check"><input id="folha-salvar" type="checkbox" checked> <span>Exportar PDF de produção (sem guias)</span></label>
+                  <label class="folha-check"><input id="folha-dividir-pdf" type="checkbox"> <span>Dividir PDF em um arquivo por face</span></label>
+                  <label class="folha-check"><input id="folha-salvar-relatorio" type="checkbox" checked> <span>Salvar relatório HTML com miniaturas</span></label>
+                </div>
+
+                <div class="folha-acoes-secundarias">
+                  <button id="folha-aprovar" class="folha-acao" type="button" disabled>Aprovar revisão</button>
+                  <button id="folha-exportar-json" class="folha-acao" type="button" disabled>Exportar plano v2</button>
+                </div>
+                <div class="folha-acoes-secundarias">
+                  <button id="folha-exportar-jdf" class="folha-acao" type="button" disabled>Exportar JDF (RIP)</button>
+                  <button id="folha-exportar-ppf" class="folha-acao" type="button" disabled>Exportar PPF (Guilhot.)</button>
+                </div>
+                <button id="folha-exportar-ps" class="folha-acao" type="button" disabled>Exportar PostScript (.ps)</button>
+                <button id="folha-baixar-boneco" class="folha-acao" type="button" hidden>Baixar boneco numerado (HTML)</button>
+                <button id="folha-baixar-relatorio" class="folha-acao" type="button" disabled>Baixar relatório HTML</button>
+                <button id="folha-aplicar" class="folha-acao primaria" type="button" disabled>Gerar no Illustrator</button>
+                <p id="folha-status" class="folha-contexto" role="status"></p>
+              </section>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="rodape" id="rodape-ferramentas">
+      <span id="status" role="status" aria-live="polite">Pronto. Clique em um ícone para rodar.</span>
+    </footer>
+
+    <script src="js/CSInterface.js"></script>
+    <script src="js/icones.js"></script>
+    <script src="catalog.js"></script>
+    <script src="bundle/folha/engine.js"></script>
+    <script src="bundle/folha/operacoes.js"></script>
+    <script src="bundle/folha/contrato-v2.js"></script>
+    <script src="bundle/folha/relatorio.js"></script>
+    <script src="bundle/folha/biblioteca.js"></script>
+    <script src="bundle/folha/editorial.js"></script>
+    <script src="bundle/folha/gang.js"></script>
+    <script src="bundle/folha/conectores.js"></script>
+    <script src="bundle/folha/industrial.js"></script>
+    <script src="bundle/folha/legado.js"></script>
+    <script src="js/folha-producao.js"></script>
+    <script src="js/folha.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>
