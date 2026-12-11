@@ -2,32 +2,34 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Download, Loader2, FileImage, FileType2, FileCode2, Film, ImagePlay, Presentation, Printer, HardDriveUpload, FileJson } from 'lucide-react'
+import {
+  CheckCircle2,
+  Download,
+  FileCode2,
+  FileImage,
+  FileJson,
+  FileType2,
+  HardDriveUpload,
+  Loader2,
+  Printer,
+} from 'lucide-react'
 import { useEditorStore } from '@/store/editor-store'
 import { captureStage, canvasBridge } from './canvas/canvas-bridge'
-import { exportDesignToSVGs, downloadSVG } from '@/lib/svg-export'
+import { exportDesignToSVGs, downloadSVG, inlineMediaImages } from '@/lib/svg-export'
 import {
   buildDesignBackupBlob,
   fetchDriveStatus,
   uploadBlobToDrive,
 } from '@/lib/drive/browser-upload'
-import { collectPluginElements, primePluginRenders } from '@/lib/plugins/renderer-cache'
+import { computePrintImposition } from '@/lib/imposition'
 import {
-  chooseVideoExportEngine,
-  computeExportSize,
-  detectVideoFormat,
-  detectWebCodecsVideoSupport,
-  downloadVideo,
-  buildTimeline,
-  estimateVideoDuration,
-  exportVideo,
-  pagesHaveAutoplayAudio,
-  pagesHaveSfxCues,
-  pagesHaveAutoplayVideo,
-  type VideoExportEngineDecision,
-} from '@/lib/video-export'
-import { planGifFrames, selectGifPages, type GifPageRange } from '@/lib/gif-plan'
-import { assertWebpDataUrl, canvasEncodesWebp } from '@/lib/webp-plan'
+  DEFAULT_PRINT_MARKS,
+  exportAdvancedImposedPdf,
+  exportPrintReadyPdf,
+  type PdfColorProfile,
+  type PrintMarkOptions,
+} from '@/lib/studio/advanced-pdf'
+import { stampBlobDpi } from '@/lib/studio/raster-dpi'
 import {
   QUALITY_PRESETS,
   estimateRasterBytes,
@@ -42,909 +44,539 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 
-function sanitizeFilename(name: string): string {
-  return (name || 'folha-designprod').trim().toLowerCase().replace(/[^a-z0-9-_ ]/g, '').replace(/\s+/g, '-') || 'folha-designprod'
+type Format = 'pdf-imposed' | 'pdf' | 'svg' | 'png' | 'jpg' | 'webp' | 'json'
+
+const FORMATS: {
+  id: Format
+  name: string
+  hint: string
+  icon: typeof Printer
+}[] = [
+  { id: 'pdf-imposed', name: 'PDF Imposto', hint: 'Folha montada + marcas de corte', icon: Printer },
+  { id: 'pdf', name: 'PDF Impressão', hint: 'PDF/X-1a CMYK ou PDF/X-4', icon: FileType2 },
+  { id: 'svg', name: 'SVG Vetorial', hint: 'Vetor editável sem perda', icon: FileCode2 },
+  { id: 'png', name: 'PNG Alta Res.', hint: 'Com metadados reais de DPI', icon: FileImage },
+  { id: 'jpg', name: 'JPG Gráfica', hint: 'Imagem compacta com DPI', icon: FileImage },
+  { id: 'webp', name: 'WebP', hint: 'Web leve e rápida', icon: FileImage },
+  { id: 'json', name: 'Backup (.designprod.json)', hint: 'Projeto editável completo', icon: FileJson },
+]
+
+const PROFILE_OPTIONS: { id: PdfColorProfile; label: string; desc: string }[] = [
+  { id: 'pdf-x1a', label: 'PDF/X-1a:2001 CMYK', desc: 'Offset/gráfica · %PDF-1.3 DeviceCMYK + preto K puro' },
+  { id: 'pdf-x4', label: 'PDF/X-4:2010', desc: 'Fluxo gráfico moderno com transparências' },
+  { id: 'standard-rgb', label: 'PDF RGB Padrão', desc: 'Provas digitais e impressão rápida' },
+]
+
+const RASTER_DPI_OPTIONS = [72, 150, 300, 600] as const
+
+function slugify(s: string): string {
+  return (s || 'ibd-folha-designprod')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-_ ]/g, '')
+    .replace(/\s+/g, '-') || 'ibd-folha-designprod'
 }
 
-function triggerDownload(url: string, filename: string) {
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [header, b64] = dataUrl.split(',')
+  const mime = header?.match(/:(.*?);/)?.[1] || 'application/octet-stream'
+  const binary = atob(b64 ?? '')
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
+  return new Blob([bytes], { type: mime })
+}
+
+function triggerDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = filename
   document.body.appendChild(a)
   a.click()
   a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-const SCALES = [
-  { id: 1, label: '1×', hint: 'Standard' },
-  { id: 2, label: '2×', hint: 'High-res' },
-  { id: 3, label: '3×', hint: 'Max quality' },
-]
-
-const FORMATS = [
-  { id: 'png', label: 'PNG', hint: 'Lossless · transparency', icon: FileImage },
-  { id: 'jpg', label: 'JPG', hint: 'Smaller file', icon: FileImage },
-  { id: 'webp', label: 'WebP', hint: 'Modern · smallest file', icon: FileImage },
-  { id: 'pdf', label: 'PDF', hint: 'Vector text · all pages', icon: FileType2 },
-  { id: 'pdf-imposed', label: 'PDF Imposto', hint: 'Folha montada · corte/registro', icon: Printer },
-  { id: 'pptx', label: 'PPTX', hint: 'PowerPoint · editable slides', icon: Presentation },
-  { id: 'svg', label: 'SVG', hint: 'Vector · editable', icon: FileCode2 },
-  { id: 'mp4', label: 'Video', hint: 'MP4 / WebM · animated', icon: Film },
-  { id: 'gif', label: 'GIF', hint: 'Animated · loops', icon: ImagePlay },
-] as const
-
-/** v0.15 (R5): GIF export options — size caps, centisecond-friendly
- *  frame rates, and dithering (the roadmap acceptance: "size cap +
- *  dithering options"). */
-const GIF_SIZES = [
-  { id: 480, label: 'Small', hint: '480 px' },
-  { id: 720, label: 'Medium', hint: '720 px' },
-  { id: 1080, label: 'Large', hint: '1080 px' },
-] as const
-
-const GIF_FPSES = [
-  { id: 10, label: '10 fps', hint: 'Smallest file' },
-  { id: 15, label: '15 fps', hint: 'Balanced' },
-  { id: 20, label: '20 fps', hint: 'Smooth' },
-] as const
-
-type FormatId = (typeof FORMATS)[number]['id']
-
 export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const name = useEditorStore((s) => s.designName)
   const pages = useEditorStore((s) => s.pages)
-  const setCurrentPage = useEditorStore((s) => s.setCurrentPage)
   const currentPage = useEditorStore((s) => s.currentPage)
+  const setCurrentPage = useEditorStore((s) => s.setCurrentPage)
+  const designName = useEditorStore((s) => s.designName)
+  const printSpec = useEditorStore((s) => s.printSpec)
 
-  const [format, setFormat] = useState<FormatId>('png')
-  const [scale, setScale] = useState(2)
-  const [allPages, setAllPages] = useState(false)
-  // issue #145: transparent page background (PNG/WebP only) and the
-  // quality preset for the lossy encoders (JPG/WebP) — default High
-  // keeps today's exact bytes for users who never touch the controls
-  const [transparentBg, setTransparentBg] = useState(false)
-  const [qualityPreset, setQualityPreset] = useState<'low' | 'medium' | 'high'>('high')
+  const [fmt, setFmt] = useState<Format>(printSpec.enabled ? 'pdf-imposed' : 'pdf')
+  const [scope, setScope] = useState<'all' | 'current'>('all')
+  const [colorProfile, setColorProfile] = useState<PdfColorProfile>('pdf-x1a')
+  const [marks, setMarks] = useState<PrintMarkOptions>({
+    cropMarks: printSpec.cropMarks ?? DEFAULT_PRINT_MARKS.cropMarks,
+    bleedMarks: DEFAULT_PRINT_MARKS.bleedMarks,
+    registrationMarks: printSpec.regMarks ?? DEFAULT_PRINT_MARKS.registrationMarks,
+    colorBars: true,
+    pageInfo: true,
+  })
+  const [qualityId, setQualityId] = useState<'low' | 'medium' | 'high'>('high')
+  const [rasterDpi, setRasterDpi] = useState<number>(300)
+
   const [busy, setBusy] = useState(false)
-  const [driveBusy, setDriveBusy] = useState(false)
+  const [savingDrive, setSavingDrive] = useState(false)
   const [driveConfigured, setDriveConfigured] = useState(false)
-  const [progress, setProgress] = useState<number | null>(null)
-  const [progressLabel, setProgressLabel] = useState('')
+  const [progress, setProgress] = useState(0)
+  const [stageText, setStageText] = useState('')
 
   useEffect(() => {
     if (!open) return
-    let live = true
-    void fetchDriveStatus().then((s) => {
-      if (live) setDriveConfigured(s.configured)
+    setFmt(printSpec.enabled ? 'pdf-imposed' : 'pdf')
+    setMarks((prev) => ({
+      ...prev,
+      cropMarks: printSpec.cropMarks,
+      registrationMarks: printSpec.regMarks,
+    }))
+    let alive = true
+    void fetchDriveStatus().then((st) => {
+      if (alive) setDriveConfigured(st.configured)
     })
     return () => {
-      live = false
+      alive = false
     }
-  }, [open])
-  // v0.15 (R5): GIF options — size cap, frame rate, dithering, and
-  // the page range ("a social-loop GIF from any page range")
-  const [gifSize, setGifSize] = useState<number>(720)
-  const [gifFps, setGifFps] = useState<number>(15)
-  const [gifDither, setGifDither] = useState(true)
-  const [gifRangeMode, setGifRangeMode] = useState<'current' | 'all' | 'range'>('all')
-  const [gifFrom, setGifFrom] = useState(1)
-  const [gifTo, setGifTo] = useState(pages.length)
-  const videoFormat = detectVideoFormat()
-  const videoDuration = estimateVideoDuration(pages)
-  // v0.15 R2: which engine will exportVideo use for THIS design?
-  // (audio designs keep MediaRecorder; silent designs get WebCodecs)
-  const [engine, setEngine] = useState<VideoExportEngineDecision | null>(null)
-  useEffect(() => {
-    let live = true
-    void (async () => {
-      const { width, height } = computeExportSize(
-        canvasBridge.pageWidth || 1080,
-        canvasBridge.pageHeight || 1080,
-        scale === 3 ? 1920 : scale === 2 ? 1440 : 960,
-      )
-      const wc = await detectWebCodecsVideoSupport(width, height)
-      const mr = detectVideoFormat()
-      const decision = chooseVideoExportEngine({
-        webcodecs: wc.supported,
-        mediaRecorder: mr !== null,
-        mediaRecorderAudio: mr?.audio ?? false,
-        hasPageAudio: pagesHaveAutoplayAudio(pages),
-        // v0.22: transition/element SFX are timeline audio too — the
-        // dialog's engine note must match what exportVideo will do
-        hasSfxCues: pagesHaveSfxCues(pages),
+  }, [open, printSpec.enabled, printSpec.cropMarks, printSpec.regMarks])
+
+  const isPdf = fmt === 'pdf' || fmt === 'pdf-imposed'
+  const isRaster = fmt === 'png' || fmt === 'jpg' || fmt === 'webp'
+  const supports = formatSupports(fmt === 'pdf-imposed' ? 'pdf' : fmt === 'json' ? 'svg' : fmt)
+  const designW = canvasBridge.pageWidth || 1080
+  const designH = canvasBridge.pageHeight || 1080
+  const baseDpi = printSpec.enabled ? printSpec.dpi : 72
+  const pixelScale = Math.min(4, Math.max(0.5, rasterDpi / baseDpi))
+  const encoderQuality = presetFor(fmt, qualityId)
+
+  const pagesToExport = scope === 'current' || pages.length === 1 ? [pages[currentPage] ?? pages[0]] : pages
+  const baseName = slugify(designName)
+
+  const estimatedBytes = isRaster
+    ? estimateRasterBytes({
+        format: fmt,
+        width: Math.round(designW * pixelScale),
+        height: Math.round(designH * pixelScale),
+        quality: encoderQuality,
       })
-      if (live) setEngine(decision)
-    })()
-    return () => {
-      live = false
-    }
-  }, [pages, scale])
+    : null
 
-  // Wave 5: does THIS browser's canvas actually encode WebP? Safari
-  // accepts 'image/webp' in toDataURL and silently returns PNG bytes —
-  // so the card is offered only where the probe passes (the §8
-  // discipline: degrade honestly, never offer a lie with a file
-  // extension). Probed once per dialog; null = not known yet.
-  const [webpSupported, setWebpSupported] = useState<boolean | null>(null)
-  useEffect(() => {
-    let live = true
-    void (async () => {
-      const scratch = document.createElement('canvas')
-      scratch.width = 1
-      scratch.height = 1
-      const supported = canvasEncodesWebp((m) => scratch.toDataURL(m, 0.8))
-      if (live) setWebpSupported(supported)
-    })()
-    return () => {
-      live = false
-    }
-  }, [])
-
-  const base = sanitizeFilename(name)
-  const pageCount = allPages ? pages.length : 1
-  const estWidth = canvasBridge.pageWidth * scale
-  const estHeight = canvasBridge.pageHeight * scale
-  // issue #145: the format's option set — one table drives both the
-  // UI below and the run() capture path (no scattered format checks)
-  const supports = formatSupports(format === 'pdf-imposed' ? 'pdf' : format)
-
-  // GIF pre-flight: which pages, how long, how many frames — computed
-  // BEFORE the export so the dialog can refuse the impossible ones
-  // up front (the caps are on the record in docs/GIF-EXPORT.md)
-  const gifRange: GifPageRange =
-    gifRangeMode === 'all'
-      ? { mode: 'all' }
-      : gifRangeMode === 'current'
-        ? { mode: 'current', currentPage }
-        : { mode: 'range', from: gifFrom, to: Math.min(gifTo, pages.length) }
-  let gifPages: typeof pages | null = null
-  let gifError: string | null = null
-  let gifDuration = 0
-  let gifFrames = 0
-  try {
-    gifPages = selectGifPages(pages, gifRange)
-    const { total } = buildTimeline(gifPages)
-    const plan = planGifFrames(total, gifFps)
-    gifDuration = plan.durationSec
-    gifFrames = plan.frames
-  } catch (e) {
-    gifError = e instanceof Error ? e.message : String(e)
+  const toggleMark = (key: keyof PrintMarkOptions) => {
+    setMarks((prev) => ({ ...prev, [key]: !prev[key] }))
   }
-  const gifSize2d = computeExportSize(canvasBridge.pageWidth || 1080, canvasBridge.pageHeight || 1080, gifSize)
 
-  const run = async () => {
-    setBusy(true)
-    setProgress(null)
+  const runExport = async (target: 'download' | 'drive') => {
+    const isDrive = target === 'drive'
+    if (isDrive) setSavingDrive(true)
+    else setBusy(true)
+    setProgress(5)
+    setStageText('Preparando páginas…')
+
     try {
-      if (format === 'mp4') {
-        if (!videoFormat) throw new Error('This browser cannot record video. Try Chrome or Edge.')
-        const result = await exportVideo({
-          designWidth: canvasBridge.pageWidth || 1080,
-          designHeight: canvasBridge.pageHeight || 1080,
+      if (fmt === 'json') {
+        const blob = buildDesignBackupBlob({
+          name: designName,
+          width: designW,
+          height: designH,
           pages,
-          maxWidth: scale === 3 ? 1920 : scale === 2 ? 1440 : 960,
-          onProgress: (ratio, label) => {
-            setProgress(Math.round(ratio * 100))
-            setProgressLabel(label)
-          },
+          printSpec,
         })
-        downloadVideo(result, base)
-        toast({
-          title: `Video downloaded (${result.extension.toUpperCase()})`,
-          description: `${result.frames} frames · ${result.durationSec.toFixed(1)}s · rendered locally in your browser`,
-        })
+        const filename = `${baseName}.designprod.json`
+        if (isDrive) {
+          const uploaded = await uploadBlobToDrive({ blob, filename, category: 'backup' })
+          toast({ title: 'Backup salvo no Google Drive', description: uploaded.name })
+        } else {
+          triggerDownload(blob, filename)
+          toast({ title: 'Backup editável exportado', description: filename })
+        }
         onOpenChange(false)
         return
       }
-      if (format === 'gif') {
-        if (!gifPages) throw new Error(gifError ?? 'The GIF export has no pages.')
-        // the encoder (quantizer + LZW writer) loads on demand — the
-        // editor page's module graph stays as light as it was (the
-        // pdf-export precedent)
-        const { exportGif, downloadGif } = await import('@/lib/gif-export')
-        const result = await exportGif({
-          designWidth: canvasBridge.pageWidth || 1080,
-          designHeight: canvasBridge.pageHeight || 1080,
-          pages: gifPages,
-          maxWidth: gifSize,
-          fps: gifFps,
-          dither: gifDither,
-          onProgress: (ratio, label) => {
-            setProgress(Math.round(ratio * 100))
-            setProgressLabel(label)
-          },
-        })
-        downloadGif(result, base)
-        toast({
-          title: 'GIF downloaded',
-          description: `${result.frames} frames · ${result.durationSec.toFixed(1)}s · ${(result.bytes / 1048576).toFixed(1)} MB · loops forever · rendered locally in your browser`,
-        })
-        onOpenChange(false)
-        return
-      }
-      if (format === 'pptx') {
-        // Wave 5: PowerPoint export — native editable shapes, text
-        // and images; speaker notes ride along as notes slides;
-        // charts/tables/embeds/plugins fall back to PNG snapshots.
-        // Pages render from DATA (the PDF posture — no stage flips).
-        const pagesToExport = allPages ? pages : [pages[currentPage]]
-        await primePluginRenders(collectPluginElements(pagesToExport), 'export')
-        const { inlineMediaImages } = await import('@/lib/svg-export')
-        const inlined = await inlineMediaImages(pagesToExport)
-        const { exportDesignToPptx, downloadPptx } = await import('@/lib/pptx-export')
-        const result = await exportDesignToPptx({
-          designWidth: canvasBridge.pageWidth || 1080,
-          designHeight: canvasBridge.pageHeight || 1080,
+
+      const inlined = await inlineMediaImages(pagesToExport)
+      setProgress(25)
+
+      if (fmt === 'pdf-imposed') {
+        const imposition = computePrintImposition(printSpec)
+        if (imposition.count <= 0) {
+          throw new Error(imposition.errors[0] || 'A peça atual não cabe na folha de imposição.')
+        }
+        const result = await exportAdvancedImposedPdf({
+          designWidth: designW,
+          designHeight: designH,
           pages: inlined,
-          pixelScale: scale,
-          title: name,
+          spec: printSpec,
+          imposition,
+          pixelScale: 2,
+          title: designName,
+          colorProfile,
+          marks,
           onProgress: (ratio, label) => {
-            setProgress(Math.round(ratio * 100))
-            setProgressLabel(label)
+            setProgress(25 + Math.round(ratio * 70))
+            setStageText(label)
           },
         })
-        downloadPptx(result, `${base}.pptx`)
-        toast({
-          title: `PPTX downloaded (${result.pages} slide${result.pages > 1 ? 's' : ''})`,
-          description: `${result.natives} editable elements · ${result.rasters} snapshot${result.rasters === 1 ? '' : 's'}${result.notes ? ` · ${result.notes} notes page${result.notes === 1 ? '' : 's'}` : ''} — opens in PowerPoint, Keynote and Google Slides.`,
-        })
+        const filename = `${baseName}-imposto-${imposition.count}up-${colorProfile}.pdf`
+        if (isDrive) {
+          const uploaded = await uploadBlobToDrive({
+            blob: result.blob,
+            filename,
+            category: 'imposed-pdf',
+          })
+          toast({ title: 'PDF Imposto enviado ao Google Drive', description: uploaded.name })
+        } else {
+          triggerDownload(result.blob, filename)
+          toast({
+            title: `PDF Imposto gerado (${imposition.count} up)`,
+            description: `${result.pages} folha(s) · ${(result.bytes / 1024).toFixed(1)} KB`,
+          })
+        }
         onOpenChange(false)
         return
       }
-      if (format === 'svg') {
-        // true vector export — no rasterization of vector elements.
-        // v0.13 (P4): plugin renders are awaited FIRST (bounded by
-        // the 10 s contract deadline) so their sanitized svg can be
-        // embedded; missing plugins degrade to placeholder cards.
-        const pagesToExport = allPages ? pages : [pages[currentPage]]
-        await primePluginRenders(collectPluginElements(pagesToExport), 'export')
-        // v0.14 (D1): media-store images inline to data URLs so the
-        // file is portable (deep-copy inside — the live pages untouched)
-        const { inlineMediaImages } = await import('@/lib/svg-export')
-        const inlined = await inlineMediaImages(pagesToExport)
-        const svgs = exportDesignToSVGs(inlined, canvasBridge.pageWidth, canvasBridge.pageHeight)
-        for (let k = 0; k < svgs.length; k++) {
-          const suffix = svgs.length > 1 ? `-page-${(allPages ? 0 : currentPage) + k + 1}` : ''
-          downloadSVG(svgs[k], `${base}${suffix}.svg`)
-          if (svgs.length > 1) await new Promise((r) => setTimeout(r, 380))
+
+      if (fmt === 'pdf') {
+        const result = await exportPrintReadyPdf({
+          designWidth: designW,
+          designHeight: designH,
+          pages: inlined,
+          spec: printSpec,
+          pixelScale: 2,
+          title: designName,
+          colorProfile,
+          marks,
+          onProgress: (ratio, label) => {
+            setProgress(25 + Math.round(ratio * 70))
+            setStageText(label)
+          },
+        })
+        const filename = `${baseName}-${colorProfile}.pdf`
+        if (isDrive) {
+          const uploaded = await uploadBlobToDrive({
+            blob: result.blob,
+            filename,
+            category: 'export',
+          })
+          toast({ title: 'PDF de impressão salvo no Drive', description: uploaded.name })
+        } else {
+          triggerDownload(result.blob, filename)
+          toast({
+            title: `PDF ${colorProfile.toUpperCase()} exportado`,
+            description: `${result.pages} página(s) · ${(result.bytes / 1024).toFixed(1)} KB`,
+          })
+        }
+        onOpenChange(false)
+        return
+      }
+
+      if (fmt === 'svg') {
+        setStageText('Gerando vetores SVG…')
+        const svgs = exportDesignToSVGs(inlined, designW, designH)
+        let lastDriveName = ''
+        for (let i = 0; i < svgs.length; i += 1) {
+          const suffix = svgs.length > 1 ? `-p${i + 1}` : ''
+          const filename = `${baseName}${suffix}.svg`
+          if (isDrive) {
+            const uploaded = await uploadBlobToDrive({
+              blob: new Blob([svgs[i]], { type: 'image/svg+xml' }),
+              filename,
+              category: 'export',
+            })
+            lastDriveName = uploaded.name
+          } else {
+            downloadSVG(svgs[i], filename)
+          }
         }
         toast({
-          title: `SVG downloaded (${svgs.length} file${svgs.length > 1 ? 's' : ''})`,
-          description: 'Text keeps font-family references — viewers fall back to installed fonts.',
+          title: isDrive ? 'SVG enviado ao Google Drive' : `${svgs.length} SVG(s) exportado(s)`,
+          description: isDrive ? lastDriveName : `${baseName}.svg`,
         })
         onOpenChange(false)
         return
       }
-      if (format === 'pdf') {
-        // v0.15 (R4): vector-text PDF — real selectable, searchable text
-        // with embedded subset fonts. Pages render from DATA (no stage
-        // capture, no page-flip waits); anything vectors can't express
-        // (emoji, plugin renders, filtered images, shadows) falls back to
-        // per-element raster strips at the chosen detail level.
-        const pagesToExport = allPages ? pages : [pages[currentPage]]
-        await primePluginRenders(collectPluginElements(pagesToExport), 'export')
-        const { inlineMediaImages } = await import('@/lib/svg-export')
-        const inlined = await inlineMediaImages(pagesToExport)
-        const { exportDesignToPdf, downloadPdf } = await import('@/lib/pdf-export')
-        const result = await exportDesignToPdf({
-          designWidth: canvasBridge.pageWidth || 1080,
-          designHeight: canvasBridge.pageHeight || 1080,
-          pages: inlined,
-          pixelScale: scale,
-          title: name,
-          onProgress: (ratio, label) => {
-            setProgress(Math.round(ratio * 100))
-            setProgressLabel(label)
-          },
-        })
-        downloadPdf(result, `${base}.pdf`)
-        toast({
-          title: `PDF downloaded (${result.pages} page${result.pages > 1 ? 's' : ''})`,
-          description: 'Vector text — selectable & searchable, fonts embedded when available.',
-        })
-        onOpenChange(false)
-        return
-      }
-      if (format === 'pdf-imposed') {
-        const pagesToExport = allPages ? pages : [pages[currentPage]]
-        await primePluginRenders(collectPluginElements(pagesToExport), 'export')
-        const { inlineMediaImages } = await import('@/lib/svg-export')
-        const inlined = await inlineMediaImages(pagesToExport)
-        const { computePrintImposition } = await import('@/lib/imposition')
-        const { exportImposedPdf, downloadImposedPdf } = await import('@/lib/imposition/imposed-pdf')
-        const spec = useEditorStore.getState().printSpec
-        const imposition = computePrintImposition(spec)
-        const result = await exportImposedPdf({
-          designWidth: canvasBridge.pageWidth || 1080,
-          designHeight: canvasBridge.pageHeight || 1080,
-          pages: inlined,
-          spec,
-          imposition,
-          pixelScale: scale,
-          title: name,
-          onProgress: (ratio, label) => {
-            setProgress(Math.round(ratio * 100))
-            setProgressLabel(label)
-          },
-        })
-        downloadImposedPdf(result, `${base}-imposto-${result.itemsPerSheet}up.pdf`)
-        toast({
-          title: `PDF Imposto baixado (${result.itemsPerSheet} up · ${result.sheets} folha${result.sheets > 1 ? 's' : ''})`,
-          description: `Folha ${spec.sw}×${spec.sh} mm com marcas de corte e texto vetorial.`,
-        })
-        onOpenChange(false)
-        return
-      }
-      const mimeType =
-        format === 'png' ? 'image/png' : format === 'jpg' ? 'image/jpeg' : 'image/webp'
-      // issue #145: encoder quality from the preset (High = today's
-      // exact behaviour); PNG ignores the lever (lossless), JPG keeps
-      // its 0.94 heritage on High, WebP its WEBP_QUALITY
-      const quality =
-        format === 'png' ? 1 : format === 'jpg' ? presetFor('jpg', qualityPreset) : presetFor('webp', qualityPreset)
-      // issue #145: the alpha formats can skip the page background;
-      // the capability table (not a scattered format check) decides
-      const skipBg = supports.alpha && transparentBg
-      const indices = allPages ? pages.map((_, i) => i) : [currentPage]
-      const savedPage = currentPage
-      for (let k = 0; k < indices.length; k++) {
-        const idx = indices[k]
+
+      // Raster: png | jpg | webp
+      setStageText(`Renderizando ${fmt.toUpperCase()} (${rasterDpi} DPI)…`)
+      const mime = fmt === 'jpg' ? 'image/jpeg' : fmt === 'webp' ? 'image/webp' : 'image/png'
+      let lastDriveName = ''
+      const indices = scope === 'current' || pages.length === 1 ? [currentPage] : pages.map((_, i) => i)
+      const savedPage = useEditorStore.getState().currentPage
+      for (let i = 0; i < indices.length; i += 1) {
+        const idx = indices[i]
         if (idx !== useEditorStore.getState().currentPage) {
           setCurrentPage(idx)
-          // wait for the stage to re-render the page
           await new Promise((r) => setTimeout(r, 220))
         }
+        const suffix = indices.length > 1 ? `-p${idx + 1}` : ''
+        const filename = `${baseName}${suffix}.${fmt}`
         const url = await captureStage({
-          pixelScale: scale,
-          mimeType,
-          quality,
-          transparentBackground: skipBg,
+          pixelScale,
+          mimeType: mime,
+          quality: supports.quality ? encoderQuality : undefined,
         })
-        // honest-degradation guard: if the browser handed back PNG
-        // bytes despite the webp request, refuse rather than save a
-        // mislabelled file (the Safari fallback path)
-        if (format === 'webp') assertWebpDataUrl(url)
-        const suffix = indices.length > 1 ? `-page-${idx + 1}` : ''
-        triggerDownload(url, `${base}${suffix}.${format}`)
-        if (indices.length > 1) await new Promise((r) => setTimeout(r, 380))
+        if (!url) throw new Error('Falha ao capturar o canvas para exportação.')
+        let blob = dataUrlToBlob(url)
+        if (fmt === 'png' || fmt === 'jpg') {
+          blob = await stampBlobDpi(blob, fmt, rasterDpi)
+        }
+        if (isDrive) {
+          const uploaded = await uploadBlobToDrive({
+            blob,
+            filename,
+            category: 'export',
+          })
+          lastDriveName = uploaded.name
+        } else {
+          triggerDownload(blob, filename)
+        }
+        setProgress(35 + Math.round(((i + 1) / indices.length) * 60))
       }
       if (savedPage !== useEditorStore.getState().currentPage) setCurrentPage(savedPage)
-      toast({ title: `Downloaded ${pageCount} ${pageCount > 1 ? 'files' : 'file'}` })
+
+      toast({
+        title: isDrive ? 'Arquivo enviado ao Drive' : `${fmt.toUpperCase()} exportado (${rasterDpi} DPI)`,
+        description: isDrive ? lastDriveName : `${pagesToExport.length} página(s)`,
+      })
       onOpenChange(false)
     } catch (err) {
-      console.error('Export failed', err)
-      toast({ title: 'Export failed', variant: 'destructive' })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const supportsDriveUpload =
-    format === 'pdf' ||
-    format === 'pdf-imposed' ||
-    format === 'svg' ||
-    format === 'png' ||
-    format === 'jpg' ||
-    format === 'webp'
-
-  const runSaveToDrive = async (asBackupJson = false) => {
-    if (!driveConfigured) return
-    setDriveBusy(true)
-    setProgress(null)
-    try {
-      if (asBackupJson) {
-        const spec = useEditorStore.getState().printSpec
-        const blob = buildDesignBackupBlob({
-          name,
-          width: canvasBridge.pageWidth || 1080,
-          height: canvasBridge.pageHeight || 1080,
-          pages,
-          printSpec: spec,
-        })
-        const uploaded = await uploadBlobToDrive({
-          blob,
-          filename: `${base}.designprod.json`,
-          category: 'backup',
-          onProgress: (pct) => {
-            setProgress(pct)
-            setProgressLabel('Salvando backup editável no Drive…')
-          },
-        })
-        toast({
-          title: 'Backup salvo no Google Drive',
-          description: (
-            <span>
-              {uploaded.name} ·{' '}
-              <a href={uploaded.webViewLink} target="_blank" rel="noreferrer" className="underline text-[#68a8e8]">
-                Abrir no Drive
-              </a>
-            </span>
-          ),
-        })
-        onOpenChange(false)
-        return
-      }
-
-      if (format === 'pdf') {
-        const pagesToExport = allPages ? pages : [pages[currentPage]]
-        await primePluginRenders(collectPluginElements(pagesToExport), 'export')
-        const { inlineMediaImages } = await import('@/lib/svg-export')
-        const inlined = await inlineMediaImages(pagesToExport)
-        const { exportDesignToPdf } = await import('@/lib/pdf-export')
-        const result = await exportDesignToPdf({
-          designWidth: canvasBridge.pageWidth || 1080,
-          designHeight: canvasBridge.pageHeight || 1080,
-          pages: inlined,
-          pixelScale: scale,
-          title: name,
-          onProgress: (ratio, label) => {
-            setProgress(Math.round(ratio * 70))
-            setProgressLabel(label)
-          },
-        })
-        const uploaded = await uploadBlobToDrive({
-          blob: result.blob,
-          filename: `${base}.pdf`,
-          category: 'export',
-          onProgress: (pct) => {
-            setProgress(70 + Math.round(pct * 0.3))
-            setProgressLabel('Enviando PDF ao Google Drive…')
-          },
-        })
-        toast({
-          title: 'PDF salvo no Google Drive',
-          description: (
-            <span>
-              {uploaded.name} ·{' '}
-              <a href={uploaded.webViewLink} target="_blank" rel="noreferrer" className="underline text-[#68a8e8]">
-                Abrir no Drive
-              </a>
-            </span>
-          ),
-        })
-        onOpenChange(false)
-        return
-      }
-
-      if (format === 'pdf-imposed') {
-        const pagesToExport = allPages ? pages : [pages[currentPage]]
-        await primePluginRenders(collectPluginElements(pagesToExport), 'export')
-        const { inlineMediaImages } = await import('@/lib/svg-export')
-        const inlined = await inlineMediaImages(pagesToExport)
-        const { computePrintImposition } = await import('@/lib/imposition')
-        const { exportImposedPdf } = await import('@/lib/imposition/imposed-pdf')
-        const spec = useEditorStore.getState().printSpec
-        const imposition = computePrintImposition(spec)
-        const result = await exportImposedPdf({
-          designWidth: canvasBridge.pageWidth || 1080,
-          designHeight: canvasBridge.pageHeight || 1080,
-          pages: inlined,
-          spec,
-          imposition,
-          pixelScale: scale,
-          title: name,
-          onProgress: (ratio, label) => {
-            setProgress(Math.round(ratio * 70))
-            setProgressLabel(label)
-          },
-        })
-        const uploaded = await uploadBlobToDrive({
-          blob: result.blob,
-          filename: `${base}-imposto-${result.itemsPerSheet}up.pdf`,
-          category: 'imposed-pdf',
-          onProgress: (pct) => {
-            setProgress(70 + Math.round(pct * 0.3))
-            setProgressLabel('Enviando PDF Imposto ao Google Drive…')
-          },
-        })
-        toast({
-          title: 'PDF Imposto salvo no Google Drive',
-          description: (
-            <span>
-              {uploaded.name} ·{' '}
-              <a href={uploaded.webViewLink} target="_blank" rel="noreferrer" className="underline text-[#68a8e8]">
-                Abrir no Drive
-              </a>
-            </span>
-          ),
-        })
-        onOpenChange(false)
-        return
-      }
-
-      if (format === 'svg') {
-        const pagesToExport = allPages ? pages : [pages[currentPage]]
-        await primePluginRenders(collectPluginElements(pagesToExport), 'export')
-        const { inlineMediaImages } = await import('@/lib/svg-export')
-        const inlined = await inlineMediaImages(pagesToExport)
-        const svgs = exportDesignToSVGs(inlined, canvasBridge.pageWidth, canvasBridge.pageHeight)
-        let lastUploaded: { name: string; webViewLink: string } | null = null
-        for (let k = 0; k < svgs.length; k++) {
-          const suffix = svgs.length > 1 ? `-page-${(allPages ? 0 : currentPage) + k + 1}` : ''
-          lastUploaded = await uploadBlobToDrive({
-            blob: new Blob([svgs[k]], { type: 'image/svg+xml' }),
-            filename: `${base}${suffix}.svg`,
-            category: 'export',
-          })
-        }
-        toast({
-          title: 'SVG salvo no Google Drive',
-          description: lastUploaded ? (
-            <a href={lastUploaded.webViewLink} target="_blank" rel="noreferrer" className="underline text-[#68a8e8]">
-              Abrir {lastUploaded.name} no Drive
-            </a>
-          ) : undefined,
-        })
-        onOpenChange(false)
-        return
-      }
-
-      if (format === 'png' || format === 'jpg' || format === 'webp') {
-        const mimeType =
-          format === 'png' ? 'image/png' : format === 'jpg' ? 'image/jpeg' : 'image/webp'
-        const quality =
-          format === 'png' ? 1 : format === 'jpg' ? presetFor('jpg', qualityPreset) : presetFor('webp', qualityPreset)
-        const skipBg = supports.alpha && transparentBg
-        const indices = allPages ? pages.map((_, i) => i) : [currentPage]
-        const savedPage = currentPage
-        let lastUploaded: { name: string; webViewLink: string } | null = null
-        for (let k = 0; k < indices.length; k++) {
-          const idx = indices[k]
-          if (idx !== useEditorStore.getState().currentPage) {
-            setCurrentPage(idx)
-            await new Promise((r) => setTimeout(r, 220))
-          }
-          const url = await captureStage({
-            pixelScale: scale,
-            mimeType,
-            quality,
-            transparentBackground: skipBg,
-          })
-          if (format === 'webp') assertWebpDataUrl(url)
-          const blob = await fetch(url).then((r) => r.blob())
-          const suffix = indices.length > 1 ? `-page-${idx + 1}` : ''
-          lastUploaded = await uploadBlobToDrive({
-            blob,
-            filename: `${base}${suffix}.${format}`,
-            category: 'export',
-          })
-          setProgress(Math.round(((k + 1) / indices.length) * 100))
-          setProgressLabel(`Enviando página ${k + 1}/${indices.length} ao Drive…`)
-        }
-        if (savedPage !== useEditorStore.getState().currentPage) setCurrentPage(savedPage)
-        toast({
-          title: `${indices.length} arquivo(s) salvo(s) no Google Drive`,
-          description: lastUploaded ? (
-            <a href={lastUploaded.webViewLink} target="_blank" rel="noreferrer" className="underline text-[#68a8e8]">
-              Abrir {lastUploaded.name} no Drive
-            </a>
-          ) : undefined,
-        })
-        onOpenChange(false)
-      }
-    } catch (err) {
       toast({
-        title: 'Falha ao salvar no Google Drive',
-        description: err instanceof Error ? err.message : 'Erro inesperado.',
+        title: isDrive ? 'Erro ao enviar para o Drive' : 'Erro na exportação',
+        description: err instanceof Error ? err.message : 'Tente novamente.',
         variant: 'destructive',
       })
     } finally {
-      setDriveBusy(false)
+      setBusy(false)
+      setSavingDrive(false)
+      setProgress(0)
+      setStageText('')
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
-      {/* max-h + internal scroll: the GIF/PPTX option sets can outgrow
-          short viewports (720p) — the footer must stay reachable, the
-          options scroll inside (a pre-existing clip the 8th format
-          card pushed over the edge) */}
-      <DialogContent className="max-h-[calc(100vh-4rem)] overflow-y-auto rounded-[28px] sm:max-w-md">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="bg-[#181a1f] border border-[#2e333d] text-[#f3f5f8] max-w-2xl rounded-2xl max-h-[90vh] overflow-y-auto cv-scroll-dark">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <FileImage size={18} className="text-[#f0c419]" /> Download your design
+          <DialogTitle className="flex items-center gap-2 text-[#f3f5f8]">
+            <Printer size={18} className="text-[#f0c419]" />
+            Exportar Arte &amp; Pré-Impressão
           </DialogTitle>
-          <DialogDescription>No watermarks. Files are generated locally in your browser.</DialogDescription>
+          <DialogDescription className="text-white/55">
+            PDF/X CMYK com marcas técnicas, SVG vetorial editável, raster com DPI real ou backup editável.
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 py-2">
-          <div>
-            <h4 className="text-xs font-semibold text-muted-foreground mb-2">File type</h4>
-            <div className="grid grid-cols-3 gap-1.5">
-              {FORMATS.filter((f) => f.id !== 'webp' || webpSupported === true).map((f) => {
-                const Ico = f.icon
-                return (
-                  <button
-                    key={f.id}
-                    onClick={() => setFormat(f.id)}
-                    className={cn(
-                      'rounded-xl border-2 p-3 text-left transition-all',
-                      format === f.id ? 'border-[#f0c419] bg-[#f0c419]/10' : 'border-white/10 hover:border-white/25'
-                    )}
-                  >
-                    <div className="font-bold text-sm flex items-center gap-1.5">
-                      <Ico size={13} className="text-[#f0c419]" /> {f.label}
-                    </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">{f.hint}</div>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div>
-            <h4 className="text-xs font-semibold text-muted-foreground mb-2">Quality</h4>
-            {format === 'svg' ? (
-              <p className="text-[11px] text-muted-foreground py-3">
-                Vector export — resolution-independent, opens in browsers & vector editors.
-              </p>
-            ) : format === 'pdf' ? (
-              <p className="text-[11px] text-muted-foreground py-3">
-                Vector text with embedded fonts — selectable & searchable, print-ready.
-                The detail level sets the resolution of photos, stickers and other raster content.
-              </p>
-            ) : format === 'pdf-imposed' ? (
-              <p className="text-[11px] text-muted-foreground py-3">
-                Folha montada (IBD Folha) com texto vetorial, marcas de corte, marcas de registro e rodapé técnico. Configure peça e folha no painel <strong>Imposição</strong>.
-              </p>
-            ) : format === 'pptx' ? (
-              <p className="text-[11px] text-muted-foreground py-3">
-                Editable PowerPoint — text, shapes and images stay native objects, speaker notes
-                ride along. The detail level sets the resolution of chart/table/plugin snapshots.
-              </p>
-            ) : format === 'gif' ? (
-              <div className="text-[11px] text-muted-foreground space-y-3 py-1">
-                <p>
-                  Renders <strong>{gifDuration.toFixed(1)}s</strong> from {gifPages ? gifPages.length : 0} page{gifPages && gifPages.length > 1 ? 's' : ''} — {gifFrames} frames,{' '}
-                  <strong>looping forever</strong>.
-                </p>
-                {pagesHaveAutoplayVideo(pages) ? (
-                  <p>Autoplay videos export with their moving content frame-accurately — non-autoplay videos keep their poster.</p>
-                ) : null}
-                <p>GIFs are <strong>silent</strong> — the format has no audio track. Capped at 25 MB and 1 800 frames; the export stops with advice if it would exceed either.</p>
-                <div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {GIF_SIZES.map((sz) => (
-                      <button
-                        key={sz.id}
-                        onClick={() => setGifSize(sz.id)}
-                        className={cn(
-                          'rounded-xl border-2 p-2.5 text-center transition-all',
-                          gifSize === sz.id ? 'border-[#00C4CC] bg-[#F0FBFC]' : 'border-black/10 hover:border-black/25',
-                        )}
-                      >
-                        <div className="font-bold text-sm">{sz.label}</div>
-                        <div className="mt-0.5">{sz.hint}</div>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="mt-1.5">Output: {gifSize2d.width} × {gifSize2d.height} px</p>
+        {/* Format cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {FORMATS.map((f) => {
+            const Icon = f.icon
+            const active = fmt === f.id
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFmt(f.id)}
+                className={cn(
+                  'rounded-xl border p-2.5 text-left transition-colors flex flex-col gap-1',
+                  active
+                    ? 'border-[#f0c419] bg-[#f0c419]/10 text-white'
+                    : 'border-[#2e333d] bg-[#20232a] text-white/75 hover:border-white/25',
+                )}
+              >
+                <div className="flex items-center gap-1.5 text-[12px] font-semibold">
+                  <Icon size={14} className={active ? 'text-[#f0c419]' : 'text-[#68a8e8]'} />
+                  <span className="truncate">{f.name}</span>
                 </div>
-                <div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {GIF_FPSES.map((f) => (
-                      <button
-                        key={f.id}
-                        onClick={() => setGifFps(f.id)}
-                        className={cn(
-                          'rounded-xl border-2 p-2.5 text-center transition-all',
-                          gifFps === f.id ? 'border-[#00C4CC] bg-[#F0FBFC]' : 'border-black/10 hover:border-black/25',
-                        )}
-                      >
-                        <div className="font-bold text-sm">{f.label}</div>
-                        <div className="mt-0.5">{f.hint}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <label className="flex items-center justify-between rounded-xl border border-black/10 px-4 py-3 cursor-pointer">
-                  <span>
-                    Dithering
-                    <span className="block font-normal">Smoother gradients, slightly larger file</span>
-                  </span>
-                  <input type="checkbox" checked={gifDither} onChange={(e) => setGifDither(e.target.checked)} className="accent-[#00C4CC] h-4 w-4" />
-                </label>
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-4">
-                    {(['all', 'current', 'range'] as const).map((m) => (
-                      <label key={m} className="flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="gif-page-range"
-                          checked={gifRangeMode === m}
-                          onChange={() => setGifRangeMode(m)}
-                          className="accent-[#00C4CC]"
-                        />
-                        {m === 'all' ? 'All pages' : m === 'current' ? 'Current page' : 'Range'}
-                      </label>
-                    ))}
-                  </div>
-                  {gifRangeMode === 'range' && (
-                    <div className="flex items-center gap-2 pl-6">
-                      <span>Pages</span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={pages.length}
-                        value={gifFrom}
-                        onChange={(e) => setGifFrom(Math.max(1, Math.round(Number(e.target.value) || 1)))}
-                        className="w-16 rounded-lg border border-black/15 px-2 py-1 text-sm"
-                        aria-label="First page"
-                      />
-                      <span>to</span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={pages.length}
-                        value={gifTo}
-                        onChange={(e) => setGifTo(Math.max(1, Math.round(Number(e.target.value) || 1)))}
-                        className="w-16 rounded-lg border border-black/15 px-2 py-1 text-sm"
-                        aria-label="Last page"
-                      />
-                      <span className="text-muted-foreground">of {pages.length}</span>
-                    </div>
-                  )}
-                </div>
-                {gifError ? <p className="text-red-500">{gifError}</p> : null}
-              </div>
-            ) : format === 'mp4' ? (
-              <div className="text-[11px] text-muted-foreground space-y-1.5 py-1">
-                <p>
-                  Renders <strong>{videoDuration.toFixed(1)}s</strong> of animated playback ({pages.length} page{pages.length > 1 ? 's' : ''}) — element animations and page transitions included.
-                </p>
-                <p>
-                  {engine === null ? (
-                    <>Choosing the export engine…</>
-                  ) : engine.engine === 'webcodecs' ? (
-                    <>Engine: <strong>WebCodecs → WebM (VP9)</strong> — frame-exact timeline, explicit bitrate, rendered locally (no upload)</>
-                  ) : engine.engine === 'mediarecorder' && videoFormat ? (
-                    <>
-                      Engine: <strong>MediaRecorder → {videoFormat.label}</strong>
-                      {engine.reason.includes('page audio') ? (
-                        <> — renders the page audio</>
-                      ) : videoFormat.extension === 'webm' ? (
-                        <> — this browser can’t encode MP4, so Folha DesignProd produces WebM (plays everywhere)</>
-                      ) : null}
-                      {' '}· rendered locally (no upload)
-                    </>
-                  ) : (
-                    <span className="text-red-500">This browser cannot export video — try Chrome or Edge.</span>
-                  )}
-                </p>
-                {pagesHaveAutoplayVideo(pages) ? (
-                  <p>Autoplay videos export with their moving content frame-accurately — non-autoplay videos keep their poster.</p>
-                ) : null}
-              </div>
-            ) : (
-              <>
-            <div className="grid grid-cols-3 gap-2">
-              {SCALES.map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => setScale(s.id)}
-                  className={cn(
-                    'rounded-xl border-2 p-3 text-center transition-all',
-                    scale === s.id ? 'border-[#00C4CC] bg-[#F0FBFC]' : 'border-black/10 hover:border-black/25'
-                  )}
-                >
-                  <div className="font-bold text-sm">{s.label}</div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">{s.hint}</div>
-                </button>
-              ))}
-            </div>
-            <p className="text-[11px] text-muted-foreground mt-2">
-              Output: {estWidth} × {estHeight} px per file
-            </p>
-            {supports.quality && (
-              <div className="mt-3">
-                <p className="text-[11px] text-muted-foreground mb-1.5">
-                  File size (quality)
-                </p>
-                <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="File size">
-                  {QUALITY_PRESETS.map((p) => {
-                    const q = presetFor(format, p.id)
-                    return (
-                      <button
-                        key={p.id}
-                        role="radio"
-                        aria-checked={qualityPreset === p.id}
-                        onClick={() => setQualityPreset(p.id)}
-                        className={cn(
-                          'rounded-xl border-2 p-2.5 text-center transition-all',
-                          qualityPreset === p.id ? 'border-[#00C4CC] bg-[#F0FBFC]' : 'border-black/10 hover:border-black/25',
-                        )}
-                      >
-                        <div className="font-bold text-sm">{p.label}</div>
-                        <div className="text-[11px] text-muted-foreground mt-0.5">
-                          {p.hint} · {formatEstimate(estimateRasterBytes({ format, width: estWidth, height: estHeight, quality: q }))}
-                        </div>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-            </>
-            )}
-            {format === 'jpg' ? (
-              <p className="text-[11px] text-muted-foreground mt-2">
-                JPEG has no transparency — the page background is always flattened in.
-              </p>
-            ) : supports.alpha ? (
-              <label className="mt-3 flex items-center justify-between rounded-xl border border-black/10 px-4 py-3 cursor-pointer">
-                <span className="text-sm font-medium">
-                  Transparent background
-                  <span className="block text-[11px] text-muted-foreground font-normal">
-                    Skip the page background — logos, stickers & overlays without a box
-                  </span>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={transparentBg}
-                  onChange={(e) => setTransparentBg(e.target.checked)}
-                  className="accent-[#00C4CC] h-4 w-4"
-                />
-              </label>
-            ) : null}
-          </div>
-
-          {pages.length > 1 && format !== 'mp4' && format !== 'gif' && (
-            <label className="flex items-center justify-between rounded-xl border border-black/10 px-4 py-3 cursor-pointer">
-              <span className="text-sm font-medium">
-                {format === 'pdf' || format === 'pptx' ? 'Include all pages' : 'Download all pages'}
-                <span className="block text-[11px] text-muted-foreground font-normal">{format === 'pdf' || format === 'pptx' ? `${pages.length} pages in one ${format.toUpperCase()} file` : `${pages.length} files, one per page`}</span>
-              </span>
-              <input type="checkbox" checked={allPages} onChange={(e) => setAllPages(e.target.checked)} className="accent-[#00C4CC] h-4 w-4" />
-            </label>
-          )}
+                <span className="text-[10px] text-white/45 leading-tight">{f.hint}</span>
+              </button>
+            )
+          })}
         </div>
 
-        {(busy || driveBusy) && progress !== null && (
-          <div className="space-y-2">
-            <Progress value={progress} className="h-2" />
-            <p className="text-[11px] text-muted-foreground text-center">{progressLabel}</p>
+        {/* Scope */}
+        {pages.length > 1 && fmt !== 'json' && (
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-[#14161a] border border-[#2e333d] px-3 py-2">
+            <span className="text-xs font-mono text-white/60">Páginas</span>
+            <select
+              value={scope}
+              onChange={(e) => setScope(e.target.value as 'all' | 'current')}
+              className="w-56 h-8 rounded-md bg-[#20232a] border border-[#2e333d] px-2 text-xs text-white outline-none focus:border-[#f0c419]"
+              aria-label="Páginas para exportar"
+            >
+              <option value="all">Todas as páginas ({pages.length})</option>
+              <option value="current">Somente página atual ({currentPage + 1})</option>
+            </select>
           </div>
         )}
 
-        <DialogFooter className="flex-wrap gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy || driveBusy}>
-            Cancel
+        {/* PDF Options */}
+        {isPdf && (
+          <div className="rounded-xl bg-[#14161a] border border-[#2e333d] p-3.5 space-y-3">
+            <div>
+              <div className="text-[11px] font-mono uppercase tracking-wider text-white/50 mb-1.5">
+                Perfil de Cor &amp; Padrão PDF
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                {PROFILE_OPTIONS.map((p) => {
+                  const active = colorProfile === p.id
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setColorProfile(p.id)}
+                      className={cn(
+                        'rounded-lg border p-2 text-left transition-colors',
+                        active
+                          ? 'border-[#f0c419] bg-[#f0c419]/15 text-white'
+                          : 'border-[#2e333d] bg-[#20232a] text-white/70 hover:text-white',
+                      )}
+                    >
+                      <div className="text-[11.5px] font-semibold flex items-center justify-between">
+                        {p.label}
+                        {active && <CheckCircle2 size={12} className="text-[#f0c419]" />}
+                      </div>
+                      <div className="text-[10px] text-white/45 leading-snug mt-0.5">{p.desc}</div>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[11px] font-mono uppercase tracking-wider text-white/50 mb-1.5">
+                Marcas de Pré-Impressão
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                {(
+                  [
+                    ['cropMarks', 'Marcas de corte'],
+                    ['bleedMarks', 'Marcas de sangria'],
+                    ['registrationMarks', 'Marcas de registro'],
+                    ['colorBars', 'Barras CMYK'],
+                    ['pageInfo', 'Slug técnico'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key} className="inline-flex items-center gap-1.5 text-white/80 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={marks[key]}
+                      onChange={() => toggleMark(key)}
+                      className="accent-[#f0c419]"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Raster Options */}
+        {isRaster && (
+          <div className="rounded-xl bg-[#14161a] border border-[#2e333d] p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-mono text-white/60">Qualidade &amp; Escala</span>
+              <div className="flex gap-1.5">
+                {QUALITY_PRESETS.map((q) => (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => setQualityId(q.id)}
+                    className={cn(
+                      'px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors',
+                      qualityId === q.id
+                        ? 'border-[#f0c419] bg-[#f0c419]/15 text-[#f0c419]'
+                        : 'border-[#2e333d] bg-[#20232a] text-white/65 hover:text-white',
+                    )}
+                  >
+                    {q.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {isRaster && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-mono text-white/60">Resolução (DPI)</span>
+                <div className="flex gap-1.5">
+                  {RASTER_DPI_OPTIONS.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setRasterDpi(d)}
+                      className={cn(
+                        'px-2.5 py-1 rounded-lg border text-[11px] font-mono font-semibold transition-colors',
+                        rasterDpi === d
+                          ? 'border-[#68a8e8] bg-[#68a8e8]/15 text-[#68a8e8]'
+                          : 'border-[#2e333d] bg-[#20232a] text-white/65 hover:text-white',
+                      )}
+                    >
+                      {d} DPI
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {estimatedBytes && (
+              <div className="text-[11px] font-mono text-white/45">
+                Tamanho estimado por página: ~{formatEstimate(estimatedBytes)} ·{' '}
+                {Math.round(designW * pixelScale)}×{Math.round(designH * pixelScale)} px
+              </div>
+            )}
+          </div>
+        )}
+
+        {(busy || savingDrive) && (
+          <div className="space-y-1.5">
+            <Progress value={progress} className="h-2 bg-[#20232a]" />
+            <div className="text-[11px] font-mono text-white/60 flex items-center justify-between">
+              <span>{stageText || 'Processando…'}</span>
+              <span>{progress}%</span>
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={busy || savingDrive}
+            className="h-10 rounded-xl border-[#2e333d] bg-[#20232a] text-white/80 hover:bg-[#282c35]"
+          >
+            Fechar
           </Button>
           {driveConfigured && (
             <Button
               type="button"
               variant="outline"
-              onClick={() => void runSaveToDrive(true)}
-              disabled={busy || driveBusy}
-              className="gap-1.5 border-[#2e333d] bg-[#20232a] text-[#e4e7ee] hover:border-[#f0c419]"
-              title="Salva o projeto editável (.designprod.json) na pasta Backups-JSON do Google Drive"
+              disabled={busy || savingDrive}
+              onClick={() => void runExport('drive')}
+              className="h-10 px-4 rounded-xl border-[#2e333d] bg-[#20232a] hover:border-[#68a8e8] text-[#e4e7ee] gap-1.5"
             >
-              {driveBusy ? <Loader2 size={14} className="animate-spin" /> : <FileJson size={14} className="text-[#f0c419]" />}
-              Backup JSON no Drive
-            </Button>
-          )}
-          {driveConfigured && supportsDriveUpload && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void runSaveToDrive(false)}
-              disabled={busy || driveBusy}
-              className="gap-1.5 border-[#2e333d] bg-[#20232a] text-[#e4e7ee] hover:border-[#68a8e8]"
-            >
-              {driveBusy ? <Loader2 size={14} className="animate-spin text-[#68a8e8]" /> : <HardDriveUpload size={14} className="text-[#68a8e8]" />}
+              {savingDrive ? (
+                <Loader2 size={14} className="animate-spin text-[#68a8e8]" />
+              ) : (
+                <HardDriveUpload size={14} className="text-[#68a8e8]" />
+              )}
               Salvar no Drive
             </Button>
           )}
-          <Button className="btn-brand-gradient gap-2 px-6" onClick={run} disabled={busy || driveBusy || (format === 'gif' && gifError !== null)}>
-            {busy ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-            {busy ? 'Exporting…' : format === 'gif' ? 'Download GIF' : `Download ${pageCount} ${format.toUpperCase()}`}
+          <Button
+            type="button"
+            disabled={busy || savingDrive}
+            onClick={() => void runExport('download')}
+            className="h-10 px-5 rounded-xl bg-[#f0c419] hover:bg-[#f0c419]/90 text-[#14161a] font-bold gap-1.5"
+          >
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+            Exportar
           </Button>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   )

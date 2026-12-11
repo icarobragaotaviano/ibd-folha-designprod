@@ -13,19 +13,11 @@ import { ContextToolbar } from './PropertiesBar'
 import { MobilePropsSheet } from './MobilePropsSheet'
 import { PageBar } from './PageBar'
 import { ZoomControls } from './ZoomControls'
-import { PreviewOverlay } from './PreviewOverlay'
-import { PresenterOverlay } from './PresenterOverlay'
-import { TemplatesPanel } from './panels/TemplatesPanel'
 import { ElementsPanel } from './panels/ElementsPanel'
 import { TextPanel } from './panels/TextPanel'
 import { UploadsPanel } from './panels/UploadsPanel'
-import { PhotosPanel } from './panels/PhotosPanel'
-import { VideosPanel } from './panels/VideosPanel'
-import { AudioPanel } from './panels/AudioPanel'
-import { BrandPanel } from './panels/BrandPanel'
 import { ToolsPanel } from './panels/ToolsPanel'
 import { ProjectsPanel } from './panels/ProjectsPanel'
-import { AppsPanel } from './panels/AppsPanel'
 import { PrintImpositionPanel } from './panels/PrintImpositionPanel'
 import { BackgroundPanel } from './panels/BackgroundPanel'
 import { LayersPanel } from './panels/LayersPanel'
@@ -33,64 +25,46 @@ import { captureThumbnail, canvasBridge } from './canvas/canvas-bridge'
 import { CropDialog } from './CropDialog'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useCollab } from '@/hooks/use-collab'
-import { useComments, markAllCommentsRead } from '@/hooks/use-comments'
-import { CommentsPanel } from './CommentsPanel'
-import { AnimatePanel } from './AnimatePanel'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/hooks/use-toast'
 import type { ImageElement, PageData } from '@/lib/types'
 import { ensureDocumentFonts } from '@/lib/fonts/loader'
 import { isLocalDesignId, saveLocalDesign } from '@/lib/local-designs'
+import { importAdvancedFile } from '@/lib/studio/file-import'
 
 const CanvasStage = dynamic(() => import('./canvas/CanvasStage'), { ssr: false })
 
-// v0.13 (P4): hidden plugin service iframes — mounted only when the
-// open design actually contains plugin elements and the install
-// list says the plugin is enabled. Flag-off instances fetch once,
-// get 503, and never download the frame chunk at all.
-const PluginServiceLayer = dynamic(() => import('./apps/PluginServiceLayer').then((m) => m.PluginServiceLayer), { ssr: false })
-
-const PANEL_TITLES: Record<Exclude<PanelId, null>, string> = {
-  templates: 'Templates',
-  elements: 'Elements',
-  text: 'Text',
-  brand: 'Brand',
-  uploads: 'Uploads',
-  photos: 'Photos',
-  videos: 'Videos',
-  audio: 'Audio',
-  tools: 'Tools',
-  projects: 'Projects',
-  apps: 'Apps',
+const PANEL_TITLES: Partial<Record<Exclude<PanelId, null>, string>> = {
+  elements: 'Elementos',
+  text: 'Texto',
+  uploads: 'Importar Arquivos',
+  tools: 'Ferramentas & Guias',
+  projects: 'Projetos',
   print: 'Imposição & Pré-Impressão',
-  background: 'Background',
-  layers: 'Layers',
+  background: 'Fundo',
+  layers: 'Camadas',
 }
 
 const SHORTCUTS: [string, string][] = [
-  ['Ctrl + Z / Ctrl + Shift + Z', 'Undo / redo'],
-  ['Ctrl + S', 'Save design'],
-  ['Ctrl + Alt + S', 'Save a version snapshot'],
-  ['Ctrl + D', 'Duplicate selection'],
-  ['Ctrl + C / X / V', 'Copy / cut / paste elements'],
-  ['Ctrl + G / Ctrl + Shift + G', 'Group / ungroup selection'],
-  ['Ctrl + A', 'Select all elements'],
-  ['Ctrl + L', 'Lock / unlock selection'],
-  ['Ctrl + ] / [', 'Bring forward / send backward'],
-  ['Shift + Ctrl + ] / [', 'Bring to front / send to back'],
-  ['Delete / Backspace', 'Delete selection'],
-  ['Arrows (+ Shift ×10)', 'Nudge selection'],
-  ['+ / −', 'Zoom in / out'],
-  ['Space + drag', 'Pan the canvas'],
-  ['Drag on empty canvas', 'Marquee (box) select'],
-  ['Double-click text', 'Edit text'],
-  ['Double-click layer name', 'Rename layer'],
-  ['V', 'Select tool'],
-  ['Shift + R', 'Show / hide rulers'],
-  ['Drag from a ruler', 'Pull out a guide line'],
-  ['Escape', 'Deselect / close'],
-  ['Ctrl + mouse wheel', 'Zoom at cursor'],
+  ['Ctrl + Z / Ctrl + Shift + Z', 'Desfazer / refazer'],
+  ['Ctrl + S', 'Salvar projeto'],
+  ['Ctrl + Alt + S', 'Salvar versão'],
+  ['Ctrl + U', 'Ativar / desativar guias inteligentes'],
+  ['Alt + arrastar', 'Ignorar snap temporariamente'],
+  ['Shift + R', 'Mostrar / ocultar réguas'],
+  ['Arrastar da régua', 'Criar linha guia manual'],
+  ['Ctrl + D', 'Duplicar seleção'],
+  ['Ctrl + C / X / V', 'Copiar / recortar / colar'],
+  ['Ctrl + G / Ctrl + Shift + G', 'Agrupar / desagrupar'],
+  ['Ctrl + A', 'Selecionar tudo'],
+  ['Ctrl + L', 'Travar / destravar'],
+  ['Ctrl + ] / [', 'Avançar / recuar camada'],
+  ['Delete / Backspace', 'Excluir seleção'],
+  ['Setas (+ Shift ×10)', 'Mover objeto'],
+  ['Espaço + arrastar', 'Mover vista (pan)'],
+  ['V', 'Ferramenta Seleção'],
+  ['Escape', 'Limpar seleção'],
 ]
 
 export default function Editor() {
@@ -104,16 +78,11 @@ export default function Editor() {
   const dirty = useEditorStore((s) => s.dirty)
   const saving = useEditorStore((s) => s.saving)
   const version = useEditorStore((s) => s.version)
-  // v0.31.2 (issue #122): debounce dep — see the autosave effect below
   const savedVersion = useEditorStore((s) => s.savedVersion)
   const isMobile = useIsMobile()
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const selectedIds = useEditorStore((s) => s.selectedIds)
-  const commentsOpen = useEditorStore((s) => s.commentsOpen)
-  const animateOpen = useEditorStore((s) => s.animateOpen)
-  const setAnimateOpen = useEditorStore((s) => s.setAnimateOpen)
 
-  // v0.3.1: image crop dialog (opened from the toolbar or context menu)
   const cropTargetId = useEditorStore((s) => s.cropTargetId)
   const closeCrop = useEditorStore((s) => s.closeCrop)
   const cropPages = useEditorStore((s) => s.pages)
@@ -123,37 +92,25 @@ export default function Editor() {
     : undefined
 
   const loadedRef = useRef(false)
-
-  // ── v0.5: real-time collaboration session for the open design ──
   useCollab()
 
-  // ── v0.5: comments (live refresh) ──
-  useComments()
-
-  // ── load pending design (from dashboard) ───────────────────
   useEffect(() => {
     if (loadedRef.current) return
     loadedRef.current = true
     if (pendingDesign) {
       loadDesign(pendingDesign)
+      if (!useEditorStore.getState().panel) {
+        setPanel('print')
+      }
     } else if (!designId) {
-      // no design to open → back home
       goDashboard()
     }
   }, [])
 
-  // ── v0.17 (Wave 2): on-demand webfonts ─────────────────────
-  // The catalog is 369 families but only the historic 63 preload with
-  // first paint. Scan the open document (and any later mutation —
-  // template applies, pastes) so every used family renders correctly.
   useEffect(() => {
     ensureDocumentFonts(cropPages)
   }, [cropPages])
 
-  // ── autosave ───────────────────────────────────────────────
-  // v0.9: view-only designs (owned by another account) never autosave —
-  // the API would refuse with 403 anyway; skipping keeps the console
-  // clean and the “saved” indicator honest.
   const persistOfflineDoc = useCallback(async () => {
     const state = useEditorStore.getState()
     if (!state.designId || state.readOnly) return
@@ -171,7 +128,7 @@ export default function Editor() {
         savedAt: Date.now(),
       })
     } catch {
-      /* IndexedDB unavailable — offline durability is best-effort */
+      /* IndexedDB unavailable */
     }
   }, [])
 
@@ -180,9 +137,6 @@ export default function Editor() {
       const state = useEditorStore.getState()
       if (!state.designId || state.saving || state.readOnly) return false
       state.markSaving()
-      // v0.31.2 (issue #122): the version this request's snapshot was built
-      // from — the response below acknowledges exactly it, not whatever the
-      // store holds by then (edits made while this save is in flight)
       const ackVersion = state.version
       try {
         let thumbnail: string | null = null
@@ -207,19 +161,10 @@ export default function Editor() {
           body: JSON.stringify({
             name: state.designName,
             pages: state.pages,
-            // v0.31.2 (issue #123): the canvas dimensions are document
-            // truth, saved like `name` — Magic Resize updates them in the
-            // store, and the save used to carry only the relaid pages, so
-            // the reopened canvas kept the old size with moved elements
             width: state.width,
             height: state.height,
             baseUpdatedAt: state.baseUpdatedAt,
             ...(thumbnail ? { thumbnail } : {}),
-            // v0.32.1: the apply flow's pending contract rides THIS save —
-            // the server normalizes it ('reject' mode: over-limit is
-            // refused, never weakened) and verifies it against the
-            // saved pages (proof, not a claim)
-            ...(state.aiPendingProvenance ? { aiProvenance: state.aiPendingProvenance } : {}),
           }),
         })
         if (!res.ok) throw new Error('save failed')
@@ -227,25 +172,7 @@ export default function Editor() {
           updatedAt?: string
           merged?: boolean
           pages?: PageData[]
-          aiProvenance?: unknown
-          aiProvenanceRejected?: string
         }
-        // v0.32.1: the contract was stored or explicitly rejected —
-        // either way the pending payload is settled (a rejection is
-        // surfaced, never silently retried into a weakened store)
-        if (saved.aiProvenance !== undefined || saved.aiProvenanceRejected !== undefined) {
-          if (saved.aiProvenanceRejected) {
-            toast({
-              title: 'AI contract not saved',
-              description: saved.aiProvenanceRejected.slice(0, 160),
-              variant: 'destructive',
-            })
-          }
-          useEditorStore.getState().setAIPendingProvenance(null)
-        }
-        // v0.10: the server merged our pages with concurrent edits — adopt
-        // the merged result (applying through the merge gate is a no-op for
-        // our own content and pulls in the kept remote parts)
         if (saved.merged && Array.isArray(saved.pages) && saved.pages.length) {
           useEditorStore.getState().applyRemoteOp({
             seq: 0,
@@ -265,33 +192,23 @@ export default function Editor() {
         useEditorStore.setState({ saving: false })
         return false
       }
-      // v0.10: keep the offline mirror fresh whether the save landed or not
       void persistOfflineDoc()
     },
-    [persistOfflineDoc]
+    [persistOfflineDoc],
   )
 
-  // debounced autosave on changes. v0.31.2 (issue #122): savedVersion is a
-  // dep on purpose — a save that completes while newer edits exist leaves
-  // dirty true, and this re-arms the follow-up timer. The old code's
-  // debounced attempt had fired into the in-flight guard while the first
-  // save was pending (a silent no-op), and markSaved then cleared dirty,
-  // so the second move was never persisted.
   useEffect(() => {
     if (!dirty || !designId) return
     const t = setTimeout(() => void save(true), 1600)
     return () => clearTimeout(t)
   }, [dirty, designId, version, save, savedVersion])
 
-  // v0.10: offline mirror — persist the working document (debounced) on
-  // every content mutation so a crash/reload/offline spell loses nothing
   useEffect(() => {
     if (!dirty || !designId) return
     const t = setTimeout(() => void persistOfflineDoc(), 700)
     return () => clearTimeout(t)
   }, [dirty, designId, version, persistOfflineDoc])
 
-  // save when leaving the editor
   useEffect(() => {
     return () => {
       const state = useEditorStore.getState()
@@ -318,25 +235,28 @@ export default function Editor() {
       }
       if (isTyping()) return
 
-      // v0.3.1: Shift+R toggles rulers & guides
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'u') {
+        e.preventDefault()
+        const next = !state.smartGuides
+        state.setSmartGuides(next)
+        toast({ title: next ? 'Guias inteligentes ativadas' : 'Guias inteligentes desativadas' })
+        return
+      }
       if (!mod && e.shiftKey && e.key.toLowerCase() === 'r') {
         e.preventDefault()
         state.toggleRulers()
         return
       }
-      // canva: V switches back to the select tool
       if (!mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'v') {
         state.setTool('select')
         return
       }
-      // v0.3.1: Ctrl+Alt+S saves a version snapshot
       if (mod && e.altKey && (e.code === 'KeyS' || e.key.toLowerCase() === 's')) {
         e.preventDefault()
         state.saveVersion()
-        toast({ title: 'Version saved' })
+        toast({ title: 'Versão salva' })
         return
       }
-
       if (mod && e.key.toLowerCase() === 'z') {
         e.preventDefault()
         if (e.shiftKey) state.redo()
@@ -350,11 +270,8 @@ export default function Editor() {
       }
       if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault()
-        // v0.31.2 (issue #122): success only after acknowledgment — the old
-        // optimistic toast claimed "saved" even when the in-flight guard
-        // skipped the save (or the request later failed)
         void save(true).then((saved) => {
-          if (saved) toast({ title: 'Design saved' })
+          if (saved) toast({ title: 'Projeto salvo' })
         })
         return
       }
@@ -406,20 +323,17 @@ export default function Editor() {
         }
         return
       }
-      // nudge
       if (e.key.startsWith('Arrow') && state.selectedIds.length) {
         e.preventDefault()
         const step = e.shiftKey ? 10 : 1
         const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
         const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
-        const patch = {}
         for (const id of state.selectedIds) {
-          const el = state.pages[state.currentPage].elements.find((el) => el.id === id)
+          const el = state.pages[state.currentPage].elements.find((x) => x.id === id)
           if (el) {
             state.updateElementsLive([id], { x: el.x + dx, y: el.y + dy })
           }
         }
-        void patch
         return
       }
       if (e.key === '+' || e.key === '=') state.zoomIn()
@@ -430,14 +344,7 @@ export default function Editor() {
     return () => window.removeEventListener('keydown', onKey)
   }, [save])
 
-  // ── v0.14 (D2): the paste pipeline ─────────────────────────
-  // ONE native handler (the keydown path can't read clipboardData):
-  //   1. an OS image file (screenshots, "copy image") → image element
-  //      through the uploads-library rail (D1), embed as fallback
-  //   2. a Canvix envelope (custom MIME, or the text/plain fallback
-  //      Firefox writes) → sanitized elements — cross-tab copy
-  //   3. otherwise the internal clipboard (same-tab latency path)
-  // Read-only designs never paste; typing surfaces keep their default.
+  // ── paste pipeline ─────────────────────────────────────────
   useEffect(() => {
     const isTyping = () => {
       const el = document.activeElement
@@ -452,13 +359,9 @@ export default function Editor() {
       const dt = e.clipboardData
       if (!dt) return
 
-      // read EVERYTHING synchronously — the DataTransfer is neutered
-      // the moment this handler returns (async continuations see '');
-      // for files that means starting the byte read inside the handler
       const img = capturePastedImage(dt)
       const els = readPastedElements(dt)
 
-      // 1. OS image → the media-store library rail (D1)
       if (img) {
         e.preventDefault()
         void (async () => {
@@ -468,19 +371,16 @@ export default function Editor() {
             const { src, w, h } = await uploadImageToLibrary(file)
             addImageFromSrc(src, w, h)
           } catch {
-            // library rail failed (quota/offline) → document embed
             await addImageFromFile(file).catch(() => undefined)
           }
         })()
         return
       }
-      // 2. Canvix envelope (cross-tab / cross-window copy)
       if (els.length) {
         e.preventDefault()
         state.pasteElements(els)
         return
       }
-      // 3. internal clipboard — the same-tab fast path
       if (state.hasInternalClipboard()) {
         e.preventDefault()
         state.pasteClipboard()
@@ -490,7 +390,7 @@ export default function Editor() {
     return () => window.removeEventListener('paste', onPaste)
   }, [])
 
-  // ── drag & drop image files onto the canvas ───────────────
+  // ── drag & drop fallback outside canvas container ─────────
   useEffect(() => {
     const onDragOver = (e: DragEvent) => {
       if (e.dataTransfer?.types.includes('Files')) {
@@ -500,31 +400,27 @@ export default function Editor() {
     }
     const onDrop = async (e: DragEvent) => {
       const files = e.dataTransfer?.files
-      if (!files?.length) return
+      if (!files?.length || e.defaultPrevented) return
       e.preventDefault()
-      const images = Array.from(files).filter((f) => f.type.startsWith('image/'))
-      if (!images.length) return
-      const { addImageFromFile, fillFrameAt, readImageFile } = await import('./add-element')
-      const { canvasBridge } = await import('./canvas/canvas-bridge')
-      let ok = 0
-      let filled = 0
-      for (const file of images) {
+      const state = useEditorStore.getState()
+      for (const file of Array.from(files)) {
         try {
-          // v0.6: dropping over a frame fills the frame instead of adding an image
-          const { src, w, h } = await readImageFile(file)
-          const pageX = (e.clientX - canvasBridge.pan.x) / canvasBridge.zoom
-          const pageY = (e.clientY - canvasBridge.pan.y) / canvasBridge.zoom
-          if (fillFrameAt(pageX, pageY, src, w, h)) {
-            filled += 1
-            ok += 1
-            continue
+          const res = await importAdvancedFile(file, { dpi: state.printSpec.dpi })
+          const els = res.pages.flatMap((pg) => pg.elements)
+          if (res.pages.length > 1 && (res.format === 'pdf' || res.format === 'ai')) {
+            for (const pg of res.pages) state.appendPage(pg)
+          } else if (els.length) {
+            state.addElementsBulk(els)
           }
-          await addImageFromFile(file)
-          ok += 1
-        } catch { /* ignore */ }
+          toast({ title: `Importado: ${file.name}`, description: res.summary })
+        } catch (err) {
+          toast({
+            title: `Falha ao importar ${file.name}`,
+            description: err instanceof Error ? err.message : 'Formato inválido.',
+            variant: 'destructive',
+          })
+        }
       }
-      if (filled) toast({ title: `Frame filled with ${filled} image${filled > 1 ? 's' : ''}` })
-      else if (ok) toast({ title: `${ok} image${ok > 1 ? 's' : ''} added` })
     }
     window.addEventListener('dragover', onDragOver)
     window.addEventListener('drop', onDrop)
@@ -534,23 +430,16 @@ export default function Editor() {
     }
   }, [])
 
-  // ── render panel ───────────────────────────────────────────
   const renderPanel = () => {
     switch (panel) {
-      case 'templates': return <TemplatesPanel />
+      case 'print': return <PrintImpositionPanel />
       case 'elements': return <ElementsPanel />
       case 'text': return <TextPanel />
       case 'uploads': return <UploadsPanel />
-      case 'photos': return <PhotosPanel />
-      case 'videos': return <VideosPanel />
-      case 'audio': return <AudioPanel />
-      case 'brand': return <BrandPanel />
       case 'tools': return <ToolsPanel />
-      case 'projects': return <ProjectsPanel />
-      case 'apps': return <AppsPanel />
-      case 'print': return <PrintImpositionPanel />
-      case 'background': return <BackgroundPanel />
       case 'layers': return <LayersPanel />
+      case 'projects': return <ProjectsPanel />
+      case 'background': return <BackgroundPanel />
       default: return null
     }
   }
@@ -562,30 +451,15 @@ export default function Editor() {
       <TopBar onSave={async () => { await save(true) }} onShortcuts={() => setShortcutsOpen(true)} />
       {readOnly && (
         <div className="flex items-center justify-center gap-2 bg-[#3B2A00] border-b border-[#F59E0B]/25 px-4 py-1.5 text-[12px] text-[#FBBF24]" role="status">
-          <Eye size={13} /> View-only — this design belongs to another account. Sign in as its owner to edit it.
+          <Eye size={13} /> Somente leitura
         </div>
       )}
 
       <div className="flex flex-1 min-h-0">
-        {/* desktop rail */}
         <div className="hidden md:flex">
           <LeftRail vertical />
         </div>
 
-        {/* v0.5: comments panel — replaces the tool panel while open */}
-        {commentsOpen ? (
-          <aside
-            className={
-              isMobile
-                ? 'fixed inset-x-0 bottom-14 top-14 z-40 bg-[#181a1f] shadow-2xl flex flex-col'
-                : 'w-[340px] bg-[#181a1f] border-r border-[#2e333d] flex flex-col shrink-0'
-            }
-          >
-            <CommentsPanel />
-          </aside>
-        ) : (
-          <>
-        {/* panel — desktop: sidebar; mobile: overlay sheet */}
         {hasPanel && (
           <aside
             className={
@@ -596,8 +470,8 @@ export default function Editor() {
           >
             {isMobile && (
               <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.07] shrink-0">
-                <h2 className="font-bold text-sm text-white">{PANEL_TITLES[panel]}</h2>
-                <Button variant="ghost" size="icon" className="rounded-full text-white hover:bg-white/10 hover:text-white" onClick={() => setPanel(null)} aria-label="Close panel">
+                <h2 className="font-bold text-sm text-white">{PANEL_TITLES[panel] ?? 'Painel'}</h2>
+                <Button variant="ghost" size="icon" className="rounded-full text-white hover:bg-white/10 hover:text-white" onClick={() => setPanel(null)} aria-label="Fechar painel">
                   <X size={16} />
                 </Button>
               </div>
@@ -605,69 +479,46 @@ export default function Editor() {
             <div className="flex-1 min-h-0">{renderPanel()}</div>
           </aside>
         )}
-          </>
-        )}
 
-        {/* canvas workspace */}
-        <main className="flex-1 relative min-w-0 min-h-0" aria-label="Design canvas">
+        <main className="flex-1 relative min-w-0 min-h-0" aria-label="Canvas de design">
           <CanvasStage />
           <PageBar />
           <ZoomControls />
-          {/* plugin renderers for elements on the canvas (hidden iframes) */}
-          <PluginServiceLayer />
         </main>
-
-        {/* v0.5: Animate panel — canva-style right side panel */}
-        {animateOpen && (
-          <aside className="w-[300px] bg-[#16181D] border-l border-white/[0.07] flex flex-col shrink-0 hidden md:flex">
-            <AnimatePanel onClose={() => setAnimateOpen(false)} />
-          </aside>
-        )}
       </div>
 
-      {/* v0.35 (M2): bottom-sheet properties — the contextual toolbar's
-          full control set as a wrap-layout sheet (grab handle, element
-          title, close), replacing the old one-row horizontal scroll bar.
-          Selecting an element on phones shows everything at thumb size. */}
       {isMobile && selectedIds.length > 0 && (
         <MobilePropsSheet>
           <ContextToolbar variant="sheet" />
         </MobilePropsSheet>
       )}
 
-      {/* mobile rail */}
       <div className="md:hidden border-t border-white/[0.07]">
         <LeftRail vertical={false} />
       </div>
 
-      {/* save indicator (mobile) */}
       {isMobile && saving && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 text-xs bg-[#f0c419] text-[#16181d] font-bold px-3 py-1 rounded-full">
-          Saving…
+          Salvando…
         </div>
       )}
 
-      <PreviewOverlay />
-      {/* v0.18 (Wave 3): present with speaker notes */}
-      <PresenterOverlay />
-
-      {/* v0.3.1: image crop dialog */}
       {cropElement && (
         <CropDialog element={cropElement} open onOpenChange={(o) => { if (!o) closeCrop() }} />
       )}
 
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
-        <DialogContent className="rounded-[28px] bg-[#16181D] border-white/10 text-white sm:max-w-sm">
+        <DialogContent className="rounded-[24px] bg-[#181a1f] border-[#2e333d] text-[#e4e7ee] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-lg font-bold">
-              <Keyboard size={18} className="text-[#f0c419]" /> Keyboard shortcuts
+            <DialogTitle className="flex items-center gap-2 text-base font-bold">
+              <Keyboard size={18} className="text-[#f0c419]" /> Atalhos de teclado
             </DialogTitle>
           </DialogHeader>
-          <div className="divide-y divide-white/[0.07]">
+          <div className="divide-y divide-[#2e333d] max-h-[60vh] overflow-y-auto pr-1">
             {SHORTCUTS.map(([keys, label]) => (
               <div key={keys} className="flex items-center justify-between py-2">
-                <span className="text-[13px] text-white/70">{label}</span>
-                <kbd className="text-[11px] font-semibold bg-white/[0.08] border border-white/10 rounded-md px-2 py-1">{keys}</kbd>
+                <span className="text-[12.5px] text-[#b6bcc8]">{label}</span>
+                <kbd className="text-[11px] font-mono bg-[#20232a] border border-[#2e333d] rounded-md px-2 py-0.5 text-[#f0c419]">{keys}</kbd>
               </div>
             ))}
           </div>

@@ -1,196 +1,329 @@
 // Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
-import { useState } from 'react'
-import { Wand2, Copy, Loader2, Square } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowLeftRight, Maximize2, Monitor, Printer } from 'lucide-react'
 import { useEditorStore } from '@/store/editor-store'
-import { createDesign } from '@/components/dashboard/hooks'
-import { magicRelayoutPages, RESIZE_PRESETS, type ResizePreset } from '@/lib/magic'
+import { pxToMm, type PrintDpi } from '@/lib/imposition/units'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { toast } from '@/hooks/use-toast'
-import { useAppStore } from '@/store/app-store'
 
-const GROUP_LABELS: Record<ResizePreset['group'], string> = {
-  story: 'Story & vertical video',
-  post: 'Social posts',
-  doc: 'Docs & decks',
-  print: 'Print',
+interface PrintPreset {
+  id: string
+  name: string
+  widthMm: number
+  heightMm: number
+  bleedMm: number
 }
 
-/** Canva Magic Resize dialog — re-layout the current design for any channel,
- *  in place or as copies (Magic Switch "Copy & resize"). */
+const PRINT_PRESETS: PrintPreset[] = [
+  { id: 'card', name: 'Cartão de Visita', widthMm: 90, heightMm: 50, bleedMm: 3 },
+  { id: 'a6', name: 'Panfleto A6', widthMm: 105, heightMm: 148, bleedMm: 3 },
+  { id: 'a5', name: 'Folheto A5', widthMm: 148, heightMm: 210, bleedMm: 3 },
+  { id: 'a4', name: 'Folder A4', widthMm: 210, heightMm: 297, bleedMm: 3 },
+  { id: 'a3', name: 'Cartaz A3', widthMm: 297, heightMm: 420, bleedMm: 3 },
+  { id: 'tag', name: 'Tag 50×90', widthMm: 50, heightMm: 90, bleedMm: 3 },
+  { id: 'sticker', name: 'Adesivo 50×50', widthMm: 50, heightMm: 50, bleedMm: 2 },
+  { id: 'banner', name: 'Banner 600×900', widthMm: 600, heightMm: 900, bleedMm: 5 },
+]
+
+const DIGITAL_PRESETS = [
+  { id: 'fhd', name: 'Full HD (16:9)', widthPx: 1920, heightPx: 1080 },
+  { id: 'sq', name: 'Quadrado 1:1', widthPx: 1080, heightPx: 1080 },
+  { id: 'a4px', name: 'Tela 1240×1754', widthPx: 1240, heightPx: 1754 },
+]
+
+/** IBD Folha — Page dimension dialog for print (mm + bleed + DPI) and digital (px). */
 export function ResizeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const width = useEditorStore((s) => s.width)
   const height = useEditorStore((s) => s.height)
-  const pages = useEditorStore((s) => s.pages)
-  const designName = useEditorStore((s) => s.designName)
-  const designId = useEditorStore((s) => s.designId)
+  const printSpec = useEditorStore((s) => s.printSpec)
+  const enablePrintMode = useEditorStore((s) => s.enablePrintMode)
+  const disablePrintMode = useEditorStore((s) => s.disablePrintMode)
   const resizeDesign = useEditorStore((s) => s.resizeDesign)
-  const [custom, setCustom] = useState({ w: '', h: '' })
-  const [checked, setChecked] = useState<Record<string, boolean>>({})
-  const [busy, setBusy] = useState(false)
-  const goDashboard = useAppStore((s) => s.goDashboard)
 
-  const groups = (['story', 'post', 'doc', 'print'] as const).map((g) => ({
-    label: GROUP_LABELS[g],
-    sizes: RESIZE_PRESETS.filter((p) => p.group === g),
-  }))
-  const selected = RESIZE_PRESETS.filter((p) => checked[p.name])
+  const [mode, setMode] = useState<'print' | 'digital'>(printSpec.enabled ? 'print' : 'digital')
+  const [wMm, setWMm] = useState('210')
+  const [hMm, setHMm] = useState('297')
+  const [bleedMm, setBleedMm] = useState('3')
+  const [dpi, setDpi] = useState<PrintDpi>(300)
+  const [wPx, setWPx] = useState(String(width))
+  const [hPx, setHPx] = useState(String(height))
 
-  const toggle = (name: string) => setChecked((c) => ({ ...c, [name]: !c[name] }))
+  useEffect(() => {
+    if (!open) return
+    setMode(printSpec.enabled ? 'print' : 'digital')
+    const baseW = printSpec.enabled ? printSpec.trimWidthMm : Math.round(pxToMm(width, printSpec.dpi))
+    const baseH = printSpec.enabled ? printSpec.trimHeightMm : Math.round(pxToMm(height, printSpec.dpi))
+    setWMm(String(Number(baseW.toFixed(1))))
+    setHMm(String(Number(baseH.toFixed(1))))
+    setBleedMm(String(printSpec.bleedMm ?? 3))
+    setDpi(printSpec.dpi === 150 ? 150 : 300)
+    setWPx(String(width))
+    setHPx(String(height))
+  }, [open, printSpec, width, height])
 
-  const applyInPlace = (w: number, h: number) => {
-    resizeDesign(w, h)
-    toast({ title: `Magic-resized to ${w}×${h}`, description: 'Elements re-laid-out to fit the new canvas.' })
-    onOpenChange(false)
+  const swapDimensions = () => {
+    if (mode === 'print') {
+      setWMm(hMm)
+      setHMm(wMm)
+    } else {
+      setWPx(hPx)
+      setHPx(wPx)
+    }
   }
 
-  const applyCustom = () => {
-    const w = parseInt(custom.w, 10)
-    const h = parseInt(custom.h, 10)
-    if (!w || !h || w < 50 || h < 50 || w > 8000 || h > 8000) {
-      toast({ title: 'Enter a size between 50 and 8000 px', variant: 'destructive' })
+  const apply = () => {
+    if (mode === 'print') {
+      const w = Math.max(5, Math.min(3000, Number(wMm) || 0))
+      const h = Math.max(5, Math.min(3000, Number(hMm) || 0))
+      const b = Math.max(0, Math.min(30, Number(bleedMm) || 0))
+      if (!w || !h) return
+      enablePrintMode(w, h, b, dpi)
+      toast({
+        title: `Formato gráfico ${w}×${h} mm`,
+        description: `Sangria ${b} mm aplicada a ${dpi} DPI.`,
+      })
+      onOpenChange(false)
       return
     }
-    applyInPlace(w, h)
-  }
 
-  /** Magic Switch: create a resized COPY for every checked channel. */
-  const copyAndResize = async () => {
-    if (!selected.length || !designId) return
-    setBusy(true)
-    let made = 0
-    try {
-      for (const preset of selected) {
-        const relaid = magicRelayoutPages(pages, width, height, preset.w, preset.h)
-        try {
-          await createDesign({
-            name: `${designName} (${preset.short})`,
-            width: preset.w,
-            height: preset.h,
-            pages: relaid,
-            source: `resize:${designId}`,
-          })
-          made += 1
-        } catch {
-          // keep going — partial success is better than aborting
-        }
-      }
-      toast({
-        title: made ? `Created ${made} resized cop${made === 1 ? 'y' : 'ies'}` : 'Could not create copies',
-        description: made ? 'Find them in your recent designs.' : 'Please try again.',
-      })
-      if (made) goDashboard()
-      onOpenChange(false)
-    } finally {
-      setBusy(false)
-    }
+    const w = Math.max(50, Math.min(8000, Math.round(Number(wPx) || 0)))
+    const h = Math.max(50, Math.min(8000, Math.round(Number(hPx) || 0)))
+    if (!w || !h) return
+    resizeDesign(w, h)
+    disablePrintMode()
+    toast({
+      title: `Página digital ${w}×${h} px`,
+      description: 'Elementos ajustados ao novo formato em pixels.',
+    })
+    onOpenChange(false)
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-[28px] bg-[#16181D] border-white/10 text-white sm:max-w-lg">
+      <DialogContent className="bg-[#181a1f] border border-[#2e333d] text-[#f3f5f8] max-w-lg rounded-2xl">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold flex items-center gap-2">
-            <Wand2 size={17} className="text-[#02C0CC]" /> Magic Resize
+          <DialogTitle className="flex items-center gap-2 text-[#f3f5f8]">
+            <Maximize2 size={18} className="text-[#f0c419]" />
+            Tamanho da Página (mm / px)
           </DialogTitle>
-          <DialogDescription className="text-white/60">
-            Resize this design for every channel. Pick sizes, then copy & resize — your elements are
-            re-laid-out automatically.
+          <DialogDescription className="text-white/55">
+            Defina o corte final com sangria em milímetros ou dimensões digitais em pixels.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 max-h-[52vh] overflow-y-auto cv-scroll pr-1">
-          {groups.map((g) => (
-            <div key={g.label}>
-              <h3 className="text-xs font-semibold text-white/50 uppercase tracking-wide mb-2">{g.label}</h3>
-              <div className="grid grid-cols-2 gap-2">
-                {g.sizes.map((s) => {
-                  const active = checked[s.name]
-                  const isCurrent = s.w === width && s.h === height
+        {/* mode switch */}
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#14161a] border border-[#2e333d]">
+          <button
+            type="button"
+            onClick={() => setMode('print')}
+            className={cn(
+              'h-9 rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-colors',
+              mode === 'print'
+                ? 'bg-[#f0c419] text-[#14161a]'
+                : 'text-white/65 hover:text-white hover:bg-[#20232a]',
+            )}
+          >
+            <Printer size={14} /> Impressão (mm)
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('digital')}
+            className={cn(
+              'h-9 rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-colors',
+              mode === 'digital'
+                ? 'bg-[#68a8e8] text-[#14161a]'
+                : 'text-white/65 hover:text-white hover:bg-[#20232a]',
+            )}
+          >
+            <Monitor size={14} /> Digital (px)
+          </button>
+        </div>
+
+        {mode === 'print' ? (
+          <div className="space-y-4">
+            <div>
+              <div className="text-[11px] font-mono uppercase tracking-wider text-white/45 mb-2">
+                Formatos gráficos (corte final em mm)
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {PRINT_PRESETS.map((p) => {
+                  const active = Number(wMm) === p.widthMm && Number(hMm) === p.heightMm
                   return (
                     <button
-                      key={s.name}
-                      onClick={() => toggle(s.name)}
-                      aria-pressed={active}
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        setWMm(String(p.widthMm))
+                        setHMm(String(p.heightMm))
+                        setBleedMm(String(p.bleedMm))
+                      }}
                       className={cn(
-                        'flex items-center gap-2.5 rounded-xl bg-white/5 border border-white/10 px-3 py-2.5 text-left transition-colors group',
-                        active ? 'bg-[#7630D7] border-transparent' : 'hover:bg-white/10'
+                        'px-3 py-2 rounded-xl border text-left transition-colors',
+                        active
+                          ? 'border-[#f0c419] bg-[#f0c419]/10 text-white'
+                          : 'border-[#2e333d] bg-[#20232a] text-white/80 hover:border-white/25',
                       )}
                     >
-                      <span
-                        className={cn(
-                          'w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0',
-                          active ? 'border-white bg-white/90' : 'border-white/30'
-                        )}
-                      >
-                        {active && (
-                          <svg viewBox="0 0 12 12" className="w-3 h-3">
-                            <path d="M2 6l2.5 2.5L10 3" fill="none" stroke="#7630D7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        )}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-[13px] font-semibold truncate">{s.name}</span>
-                        <span className={cn('block text-[11px]', active ? 'text-white/85' : 'text-white/50')}>
-                          {s.w} × {s.h}{isCurrent ? ' · current' : ''}
-                        </span>
-                      </span>
+                      <div className="text-[12px] font-semibold truncate">{p.name}</div>
+                      <div className="text-[11px] font-mono text-white/50">
+                        {p.widthMm}×{p.heightMm} mm · sangria {p.bleedMm} mm
+                      </div>
                     </button>
                   )
                 })}
               </div>
             </div>
-          ))}
 
-          <div>
-            <h3 className="text-xs font-semibold text-white/50 uppercase tracking-wide mb-2">Custom size</h3>
-            <div className="flex items-center gap-2">
-              <Input
-                type="number"
-                placeholder="Width"
-                value={custom.w}
-                onChange={(e) => setCustom((c) => ({ ...c, w: e.target.value }))}
-                className="bg-white/5 border-white/10 text-white h-10 [color-scheme:dark]"
-                aria-label="Custom width"
-              />
-              <span className="text-white/40">×</span>
-              <Input
-                type="number"
-                placeholder="Height"
-                value={custom.h}
-                onChange={(e) => setCustom((c) => ({ ...c, h: e.target.value }))}
-                className="bg-white/5 border-white/10 text-white h-10 [color-scheme:dark]"
-                aria-label="Custom height"
-              />
-              <Button className="btn-cv h-10 px-4 shrink-0" onClick={applyCustom}>
-                Resize
-              </Button>
+            <div className="rounded-xl bg-[#14161a] border border-[#2e333d] p-3 space-y-3">
+              <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+                <label className="space-y-1">
+                  <span className="text-[11px] font-mono text-white/50">Largura (mm)</span>
+                  <Input
+                    type="number"
+                    min={5}
+                    max={3000}
+                    step="0.5"
+                    value={wMm}
+                    onChange={(e) => setWMm(e.target.value)}
+                    className="bg-[#20232a] border-[#2e333d] text-white h-9 font-mono [color-scheme:dark]"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={swapDimensions}
+                  className="h-9 w-9 rounded-lg border border-[#2e333d] bg-[#20232a] hover:bg-[#282c35] flex items-center justify-center text-white/70"
+                  title="Inverter orientação"
+                  aria-label="Inverter largura e altura"
+                >
+                  <ArrowLeftRight size={14} />
+                </button>
+                <label className="space-y-1">
+                  <span className="text-[11px] font-mono text-white/50">Altura (mm)</span>
+                  <Input
+                    type="number"
+                    min={5}
+                    max={3000}
+                    step="0.5"
+                    value={hMm}
+                    onChange={(e) => setHMm(e.target.value)}
+                    className="bg-[#20232a] border-[#2e333d] text-white h-9 font-mono [color-scheme:dark]"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <label className="space-y-1">
+                  <span className="text-[11px] font-mono text-white/50">Sangria (mm)</span>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={30}
+                    step="0.5"
+                    value={bleedMm}
+                    onChange={(e) => setBleedMm(e.target.value)}
+                    className="bg-[#20232a] border-[#2e333d] text-white h-9 font-mono [color-scheme:dark]"
+                  />
+                </label>
+                <div className="space-y-1">
+                  <span className="text-[11px] font-mono text-white/50 block">Resolução base</span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {([150, 300] as const).map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setDpi(d)}
+                        className={cn(
+                          'h-9 rounded-lg border text-[12px] font-mono font-semibold transition-colors',
+                          dpi === d
+                            ? 'border-[#f0c419] bg-[#f0c419]/15 text-[#f0c419]'
+                            : 'border-[#2e333d] bg-[#20232a] text-white/65 hover:text-white',
+                        )}
+                      >
+                        {d} DPI
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-1.5">
+              {DIGITAL_PRESETS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setWPx(String(p.widthPx))
+                    setHPx(String(p.heightPx))
+                  }}
+                  className="px-2.5 py-2 rounded-xl border border-[#2e333d] bg-[#20232a] hover:border-[#68a8e8]/60 text-left transition-colors"
+                >
+                  <div className="text-[11px] font-semibold text-white truncate">{p.name}</div>
+                  <div className="text-[10px] font-mono text-white/45">
+                    {p.widthPx}×{p.heightPx} px
+                  </div>
+                </button>
+              ))}
+            </div>
 
-        {/* footer actions */}
-        <div className="flex items-center gap-2 pt-1">
+            <div className="rounded-xl bg-[#14161a] border border-[#2e333d] p-3 grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+              <label className="space-y-1">
+                <span className="text-[11px] font-mono text-white/50">Largura (px)</span>
+                <Input
+                  type="number"
+                  min={50}
+                  max={8000}
+                  value={wPx}
+                  onChange={(e) => setWPx(e.target.value)}
+                  className="bg-[#20232a] border-[#2e333d] text-white h-9 font-mono [color-scheme:dark]"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={swapDimensions}
+                className="h-9 w-9 rounded-lg border border-[#2e333d] bg-[#20232a] hover:bg-[#282c35] flex items-center justify-center text-white/70"
+                title="Inverter orientação"
+                aria-label="Inverter largura e altura"
+              >
+                <ArrowLeftRight size={14} />
+              </button>
+              <label className="space-y-1">
+                <span className="text-[11px] font-mono text-white/50">Altura (px)</span>
+                <Input
+                  type="number"
+                  min={50}
+                  max={8000}
+                  value={hPx}
+                  onChange={(e) => setHPx(e.target.value)}
+                  className="bg-[#20232a] border-[#2e333d] text-white h-9 font-mono [color-scheme:dark]"
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center justify-end gap-2 pt-1">
           <Button
+            type="button"
             variant="outline"
-            className="h-11 flex-1 rounded-xl border-white/15 bg-white/5 hover:bg-white/10 hover:text-white"
-            disabled={selected.length !== 1}
-            onClick={() => applyInPlace(selected[0].w, selected[0].h)}
-            title={selected.length === 1 ? `Resize this design to ${selected[0].w}×${selected[0].h}` : 'Check exactly one size to resize in place'}
+            onClick={() => onOpenChange(false)}
+            className="h-10 rounded-xl border-[#2e333d] bg-[#20232a] text-white/80 hover:bg-[#282c35]"
           >
-            <Square size={15} className="mr-1.5" /> Resize in place
+            Cancelar
           </Button>
           <Button
-            className="btn-cv h-11 flex-1 rounded-xl"
-            disabled={!selected.length || busy}
-            onClick={() => void copyAndResize()}
+            type="button"
+            onClick={apply}
+            className="h-10 px-5 rounded-xl bg-[#f0c419] hover:bg-[#f0c419]/90 text-[#14161a] font-semibold"
           >
-            {busy ? <Loader2 size={15} className="mr-1.5 animate-spin" /> : <Copy size={15} className="mr-1.5" />}
-            Copy & resize {selected.length > 1 ? `(${selected.length})` : ''}
+            Aplicar Formato
           </Button>
         </div>
       </DialogContent>

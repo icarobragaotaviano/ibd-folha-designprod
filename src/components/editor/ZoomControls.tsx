@@ -2,9 +2,10 @@
 'use client'
 
 import { useState } from 'react'
-import { ZoomIn, ZoomOut, Maximize, Check, ChevronsUpDown, Scan, Grid3x3, Magnet } from 'lucide-react'
+import { ZoomIn, ZoomOut, Maximize, Check, ChevronsUpDown, Scan, Grid3x3, Magnet, Sparkles } from 'lucide-react'
 import { useEditorStore } from '@/store/editor-store'
 import { canvasBridge } from './canvas/canvas-bridge'
+import { mmToPx } from '@/lib/imposition/units'
 import { cn } from '@/lib/utils'
 
 const PRESETS = [300, 200, 125, 100, 75, 50, 25, 10]
@@ -23,6 +24,9 @@ export function ZoomControls() {
   const setSnapToGrid = useEditorStore((s) => s.setSnapToGrid)
   const gridSize = useEditorStore((s) => s.gridSize)
   const setGridSize = useEditorStore((s) => s.setGridSize)
+  const smartGuides = useEditorStore((s) => s.smartGuides)
+  const setSmartGuides = useEditorStore((s) => s.setSmartGuides)
+  const printSpec = useEditorStore((s) => s.printSpec)
 
   const [open, setOpen] = useState(false)
   const percent = Math.round(zoom * 100)
@@ -76,16 +80,30 @@ export function ZoomControls() {
       >
         <Maximize size={16} />
       </button>
+      {/* Smart Guides toggle (Ctrl+U) */}
+      <button
+        className={cn(
+          'h-10 w-10 rounded-xl flex items-center justify-center hover:bg-white/10 hover:text-white',
+          smartGuides ? 'text-[#ff3dfc] bg-white/10' : 'text-white/75'
+        )}
+        onClick={() => setSmartGuides(!smartGuides)}
+        aria-label="Guias inteligentes (Ctrl+U)"
+        aria-pressed={smartGuides}
+        title="Guias inteligentes (Ctrl+U)"
+        data-testid="smart-guides-toggle"
+      >
+        <Sparkles size={15} />
+      </button>
       {/* v0.18 (Wave 3): grid overlay toggle */}
       <button
         className={cn(
           'h-10 w-10 rounded-xl flex items-center justify-center hover:bg-white/10 hover:text-white',
-          showGrid ? 'text-[#02C0CC] bg-white/10' : 'text-white/75'
+          showGrid ? 'text-[#f0c419] bg-white/10' : 'text-white/75'
         )}
         onClick={() => setShowGrid(!showGrid)}
         aria-label="Toggle grid"
         aria-pressed={showGrid}
-        title="Grid overlay"
+        title="Grade"
         data-testid="grid-toggle"
       >
         <Grid3x3 size={16} />
@@ -95,12 +113,12 @@ export function ZoomControls() {
         <button
           className={cn(
             'h-10 w-10 rounded-xl flex items-center justify-center hover:bg-white/10 hover:text-white',
-            snapToGrid ? 'text-[#02C0CC] bg-white/10' : 'text-white/75'
+            snapToGrid ? 'text-[#f0c419] bg-white/10' : 'text-white/75'
           )}
           onClick={() => setSnapToGrid(!snapToGrid)}
           aria-label="Snap to grid"
           aria-pressed={snapToGrid}
-          title="Snap to grid"
+          title="Atrair para grade"
           data-testid="snap-toggle"
         >
           <Magnet size={15} />
@@ -110,16 +128,25 @@ export function ZoomControls() {
         <select
           value={gridSize}
           onChange={(e) => setGridSize(Number(e.target.value))}
-          className="h-8 rounded-lg bg-black/30 border border-white/10 text-[12px] text-white/80 px-1.5 focus:outline-none focus:border-[#02C0CC]"
+          className="h-8 rounded-lg bg-[#14161a] border border-[#2e333d] text-[11px] font-mono text-[#e4e7ee] px-1.5 focus:outline-none focus:border-[#f0c419]"
           aria-label="Grid size"
-          title="Grid size"
+          title="Tamanho da grade"
           data-testid="grid-size"
         >
-          {[10, 20, 40, 80, 120].map((g) => (
-            <option key={g} value={g}>
-              {g}px
-            </option>
-          ))}
+          {printSpec.enabled
+            ? [1, 2, 5, 10, 20].map((mm) => {
+                const px = Math.min(240, Math.max(4, mmToPx(mm, printSpec.dpi)))
+                return (
+                  <option key={mm} value={px}>
+                    {mm} mm
+                  </option>
+                )
+              })
+            : [10, 20, 40, 80, 120].map((g) => (
+                <option key={g} value={g}>
+                  {g}px
+                </option>
+              ))}
         </select>
       )}
 

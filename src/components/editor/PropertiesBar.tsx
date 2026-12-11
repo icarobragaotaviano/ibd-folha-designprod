@@ -1,7 +1,7 @@
 // Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Bold, Italic, Underline, Strikethrough, CaseUpper, AlignLeft, AlignCenter, AlignRight,
   AlignJustify, Minus, Plus, LetterText, Percent, Sparkles, Move, CopyPlus, Trash2,
@@ -9,20 +9,18 @@ import {
   AlignVerticalJustifyStart, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd,
   AlignHorizontalJustifyStart, AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd,
   AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter,
-  FlipHorizontal, FlipVertical, Sun, Contrast, Palette, RotateCcw, Replace, Lock, LockOpen,
+  FlipHorizontal, FlipVertical, Sun, Contrast, Palette, RotateCcw, Replace, Lock,
   Layers, SquareDashed, Crop, Spline, Table2, Rows3, Columns3, Trash, Upload, ExternalLink,
-  Music, Film, Play, Repeat, Volume2, VolumeX, SlidersHorizontal, Activity, Puzzle, LayoutGrid, Wand2,
-  BarChart3, LineChart, PieChart, ScatterChart, List, ListOrdered, Languages, Shrink, Hexagon, Shapes,
+  Wand2, SlidersHorizontal, BarChart3, LineChart, PieChart, ScatterChart, List, ListOrdered, Languages, Shrink, Hexagon, Shapes,
 } from 'lucide-react'
-import { useEditorStore, selectedElements, currentPageData } from '@/store/editor-store'
-import type { AudioElement, ChartElement, ChartSeries, EmbedElement, FrameElement, ImageElement, LineElement, PluginElement, ShapeElement, StickerElement, TableElement, TextElement, VideoElement, AnyElement, FrameShape, ChartKind } from '@/lib/types'
+import { useEditorStore, selectedElements } from '@/store/editor-store'
+import type { ChartElement, ChartSeries, EmbedElement, FrameElement, ImageElement, LineElement, ShapeElement, StickerElement, TableElement, TextElement, AnyElement, FrameShape, ChartKind } from '@/lib/types'
 import { FRAME_SHAPES, isGroup, CHART_KINDS, CHART_KIND_LABELS } from '@/lib/types'
 import { CHART_PALETTE, MAX_CHART_LABELS, MAX_CHART_SERIES, CHART_VALUE_LIMIT } from '@/lib/chart-geometry'
 import { TEXT_EFFECTS } from '@/lib/types'
-import { beatSourceOf } from '@/lib/media/beat-detect'
 import { cn } from '@/lib/utils'
-import { getPluginSystemState, subscribePluginSystem } from '@/lib/plugins/renderer-cache'
-import { applyDesignAction } from '@/lib/design-actions'
+import { hexToCmyk, formatCmyk, totalInkCoverage, isInkCoverageHigh } from '@/lib/studio/cmyk'
+import { pxToMm } from '@/lib/imposition/units'
 import { normalizeSpans } from '@/lib/rich-text'
 import { FontDropdown } from './toolbar/FontDropdown'
 import { ColorMenu } from './toolbar/ColorMenu'
@@ -46,9 +44,9 @@ const EFFECT_PREVIEW: Record<string, React.CSSProperties> = {
   glow: { textShadow: '0 0 10px rgba(255,255,255,0.9)' },
   hollow: { color: 'transparent', WebkitTextStroke: '0.8px #fff' },
   outline: { WebkitTextStroke: '0.7px #fff' },
-  background: { background: '#EFEFEF', color: '#7630D7', padding: '2px 6px', borderRadius: 4 },
+  background: { background: '#EFEFEF', color: '#14161a', padding: '2px 6px', borderRadius: 4 },
   splice: { textShadow: '0 -2px 0 rgba(255,255,255,0.4), 0 2px 0 rgba(255,255,255,0.4)' },
-  neon: { textShadow: '0 0 6px #7630D7, 0 0 14px #7630D7, 0 0 22px #9954FF' },
+  neon: { textShadow: '0 0 6px #f0c419, 0 0 14px #f0c419, 0 0 22px #68a8e8' },
   echo: { textShadow: '4px 4px 0 rgba(255,255,255,0.35)' },
 }
 
@@ -76,11 +74,10 @@ export function ContextToolbar({ variant = 'topbar' }: { variant?: 'topbar' | 'm
   const frame = first.type === 'frame' ? (first as FrameElement) : null
   const embed = first.type === 'embed' ? (first as EmbedElement) : null
   const chart = first.type === 'chart' ? (first as ChartElement) : null
-  const plugin = first.type === 'plugin' ? (first as PluginElement) : null
-  const audio = first.type === 'audio' ? (first as AudioElement) : null
-  const video = first.type === 'video' ? (first as VideoElement) : null
-  // v0.11: the page's beat grid — powers the Beat Sync popover below
-  const beatSource = beatSourceOf(currentPageData(state))
+  const activeHex = text?.fill ?? shape?.fill ?? line?.stroke ?? null
+  const cmykReadout = !isMulti && activeHex && /^#[0-9a-fA-F]{6}$/.test(activeHex) ? hexToCmyk(activeHex) : null
+  const tac = cmykReadout ? totalInkCoverage(cmykReadout) : 0
+  const highInk = cmykReadout ? isInkCoverageHigh(cmykReadout) : false
 
   const canGroup = isMulti
   const canUngroup = sel.some((e) => isGroup(e))
@@ -137,7 +134,7 @@ export function ContextToolbar({ variant = 'topbar' }: { variant?: 'topbar' | 'm
               max={400}
               onChange={(e) => { const v = Number(e.target.value); if (v >= 6 && v <= 400) updateLive(ids, { fontSize: v }) }}
               onBlur={() => update(ids, { fontSize: text.fontSize })}
-              className="h-8 w-10 bg-white/[0.06] border-y border-white/10 text-white text-[12px] text-center outline-none focus:border-[#7630D7] [color-scheme:dark]"
+              className="h-8 w-10 bg-white/[0.06] border-y border-white/10 text-white text-[12px] text-center outline-none focus:border-[#f0c419] [color-scheme:dark]"
               aria-label="Font size"
             />
             <TBtn onClick={() => update(ids, { fontSize: Math.min(400, text.fontSize + 2) })} title="Increase font size" ariaLabel="Increase font size" className="!rounded-l-none">
@@ -257,7 +254,7 @@ export function ContextToolbar({ variant = 'topbar' }: { variant?: 'topbar' | 'm
               <span className="flex items-center gap-1.5">
                 <Shrink size={13} /> Auto-fit
               </span>
-              <input type="checkbox" checked={!!text.autoFit} onChange={(e) => update(ids, { autoFit: e.target.checked })} className="accent-[#7630D7]" />
+              <input type="checkbox" checked={!!text.autoFit} onChange={(e) => update(ids, { autoFit: e.target.checked })} className="accent-[#f0c419]" />
             </label>
             <div className="text-[11px] text-white/40 leading-snug">
               Shrinks the font so the text fits its box — never grows past the set size.
@@ -326,7 +323,7 @@ export function ContextToolbar({ variant = 'topbar' }: { variant?: 'topbar' | 'm
               <div className="mt-2.5 border-t border-white/[0.08] pt-2.5">
                 <div className="text-[11px] text-white/60 mb-1.5 font-medium">Background block</div>
                 <div className="flex flex-wrap gap-1.5">
-                  {['#EFEFEF', '#7630D7', '#00C4CC', '#FF5C8A', '#1F2226', '#FFE066'].map((c) => (
+                  {['#EFEFEF', '#f0c419', '#68a8e8', '#52b788', '#1F2226', '#E5534B'].map((c) => (
                     <button key={c} className="cv-swatch h-6 w-6" style={{ background: c }} onClick={() => update(ids, { effectBackground: c })} data-selected={text.effectBackground === c} aria-label={`Background ${c}`} />
                   ))}
                 </div>
@@ -413,7 +410,7 @@ export function ContextToolbar({ variant = 'topbar' }: { variant?: 'topbar' | 'm
                 <SliderRow label="Thickness" value={line.strokeWidth} min={1} max={40} step={1} onChange={(v) => updateLive(ids, { strokeWidth: v })} onCommit={() => update(ids, { strokeWidth: line.strokeWidth })} />
                 <label className="flex items-center justify-between text-[12px] text-white/80 mb-2.5 cursor-pointer">
                   Dashed
-                  <input type="checkbox" checked={line.dashed} onChange={(e) => update(ids, { dashed: e.target.checked })} className="accent-[#7630D7]" />
+                  <input type="checkbox" checked={line.dashed} onChange={(e) => update(ids, { dashed: e.target.checked })} className="accent-[#f0c419]" />
                 </label>
                 <div className="flex gap-1.5">
                   <TBtn onClick={() => update(ids, { arrowEnd: !line.arrowEnd })} dataActive={line.arrowEnd} title="Arrow end" ariaLabel="Arrow end">→</TBtn>
@@ -480,7 +477,7 @@ export function ContextToolbar({ variant = 'topbar' }: { variant?: 'topbar' | 'm
               href={image.credit.url || undefined}
               target="_blank"
               rel="noreferrer"
-              className="text-[11px] font-semibold text-[#02C0CC] bg-[#02C0CC]/10 border border-[#02C0CC]/25 rounded-full px-2 py-0.5 shrink-0 max-w-[190px] truncate"
+              className="text-[11px] font-semibold text-[#68a8e8] bg-[#68a8e8]/10 border border-[#68a8e8]/25 rounded-full px-2 py-0.5 shrink-0 max-w-[190px] truncate"
               title={`${image.credit.license}${image.credit.url ? ` — ${image.credit.url}` : ''}`}
               aria-label={`Stock photo by ${image.credit.author} on ${image.credit.provider}`}
             >
@@ -536,194 +533,34 @@ export function ContextToolbar({ variant = 'topbar' }: { variant?: 'topbar' | 'm
           <Divider />
           <PositionPopover ids={ids} count={1} element={first} />
         </>
-      ) : plugin ? (
-        <>
-          <span className="text-[12px] font-semibold text-white/85 px-2 shrink-0 flex items-center gap-1.5">
-            <Puzzle size={13} /> {plugin.name?.trim() || plugin.kind}
-          </span>
-          <PluginToolbar plugin={plugin} ids={ids} />
-          <Divider />
-          <PositionPopover ids={ids} count={1} element={first} />
-        </>
-      ) : audio ? (
-        <>
-          <span className="text-[12px] font-semibold text-white/85 px-2 shrink-0 flex items-center gap-1.5">
-            <Music size={13} /> Audio
-          </span>
-          <MediaToolbar
-            ids={ids}
-            volume={audio.volume}
-            loop={audio.loop}
-            autoplay={audio.autoplay}
-            muted={false}
-            onMuted={undefined}
-            duration={audio.duration}
-            trim={undefined}
-          />
-          {audio.bpm ? (
-            <span className="text-[11px] font-semibold text-[#02C0CC] bg-[#02C0CC]/10 border border-[#02C0CC]/25 rounded-full px-2 py-0.5 shrink-0 tabular-nums" title="Detected tempo (Beat Sync grid)">
-              {Math.round(audio.bpm)} BPM
-            </span>
-          ) : null}
-          {/* Sound wave: durable audio attribution — the A4 photo pattern
-              (Freesound results, pack sounds, voiceover recordings). */}
-          {audio.credit ? (
-            <a
-              href={audio.credit.url || undefined}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[11px] font-semibold text-[#02C0CC] bg-[#02C0CC]/10 border border-[#02C0CC]/25 rounded-full px-2 py-0.5 shrink-0 max-w-[190px] truncate"
-              title={`${audio.credit.license}${audio.credit.url ? ` — ${audio.credit.url}` : ''}`}
-              aria-label={`Audio by ${audio.credit.author} on ${audio.credit.provider}`}
-            >
-              {audio.credit.provider} · {audio.credit.author}
-            </a>
-          ) : null}
-          <Divider />
-          <PositionPopover ids={ids} count={1} element={first} />
-        </>
-      ) : video ? (
-        <>
-          <span className="text-[12px] font-semibold text-white/85 px-2 shrink-0 flex items-center gap-1.5">
-            <Film size={13} /> Video
-          </span>
-          <MediaToolbar
-            ids={ids}
-            volume={video.volume}
-            loop={video.loop}
-            autoplay={video.autoplay}
-            muted={video.muted}
-            onMuted={(v) => update(ids, { muted: v })}
-            duration={video.duration}
-            trim={{ start: video.trimStart, end: video.trimEnd }}
-          />
-          {/* v0.15 (R6): durable stock-video attribution — the element
-              carries its credit; selected = visible (license + source
-              page in the tooltip). User uploads show nothing. */}
-          {video.credit ? (
-            <a
-              href={video.credit.url || undefined}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[11px] font-semibold text-[#02C0CC] bg-[#02C0CC]/10 border border-[#02C0CC]/25 rounded-full px-2 py-0.5 shrink-0 max-w-[190px] truncate"
-              title={`${video.credit.license}${video.credit.url ? ` — ${video.credit.url}` : ''}`}
-              aria-label={`Stock video by ${video.credit.author} on ${video.credit.provider}`}
-            >
-              {video.credit.provider} · {video.credit.author}
-            </a>
-          ) : null}
-          <Divider />
-          <PositionPopover ids={ids} count={1} element={first} />
-        </>
       ) : null}
 
-      {/* ── v0.11: Beat Sync — available on any single-selected element ── */}
-      {!isMulti && beatSource && (
+      {cmykReadout && (
         <>
           <Divider />
-          <BeatSyncPopover el={first} ids={ids} bpm={beatSource.bpm} />
+          <span
+            className={cn(
+              'text-[10.5px] font-mono px-2 py-0.5 rounded-md border shrink-0 tabular-nums',
+              highInk
+                ? 'border-[#e5a93c]/60 bg-[#e5a93c]/15 text-[#f0c419]'
+                : 'border-[#2e333d] bg-[#14161a] text-white/75',
+            )}
+            title={
+              highInk
+                ? `Conversão CMYK estimada — cobertura total de tinta elevada (TAC ${Math.round(tac)}% > 300%)`
+                : `Conversão CMYK estimada · TAC ${Math.round(tac)}%`
+            }
+          >
+            {formatCmyk(cmykReadout)}
+            {highInk ? ` · TAC ${Math.round(tac)}%` : ''}
+          </span>
         </>
       )}
     </div>
   )
 }
 
-// ── v0.11: media + beat sync toolbars ──────────────────────
-
-function MediaToolbar({
-  ids,
-  volume,
-  loop,
-  autoplay,
-  muted,
-  onMuted,
-  duration,
-  trim,
-}: {
-  ids: string[]
-  volume: number
-  loop: boolean
-  autoplay: boolean
-  muted: boolean
-  onMuted?: (v: boolean) => void
-  duration: number
-  trim?: { start: number; end: number }
-}) {
-  const update = useEditorStore((s) => s.updateElements)
-  const updateLive = useEditorStore((s) => s.updateElementsLive)
-  return (
-    <ToolbarPopover
-      width={264}
-      trigger={(open) => (
-        <button className="cv-tbtn gap-1 !px-2.5" data-active={open} aria-label="Media settings" title="Media settings">
-          <SlidersHorizontal size={14} /> <span className="text-[12px] hidden lg:inline">Media</span>
-        </button>
-      )}
-    >
-      <SliderRow label="Volume" value={Math.round(volume * 100)} min={0} max={100} step={1}
-        onChange={(v) => updateLive(ids, { volume: v / 100 })}
-        onCommit={() => update(ids, { volume })}
-        format={(v) => `${v}%`} />
-      <div className="flex gap-1.5 mt-1">
-        <TBtn onClick={() => update(ids, { loop: !loop })} dataActive={loop} title="Loop" ariaLabel="Loop">
-          <Repeat size={14} />
-        </TBtn>
-        <TBtn onClick={() => update(ids, { autoplay: !autoplay })} dataActive={autoplay} title="Play when the page appears (Preview / Present / video export)" ariaLabel="Play on page open">
-          <Play size={14} />
-        </TBtn>
-        {onMuted ? (
-          <TBtn onClick={() => onMuted(!muted)} dataActive={muted} title="Mute" ariaLabel="Mute">
-            {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-          </TBtn>
-        ) : null}
-      </div>
-      {trim && Number.isFinite(duration) && duration > 0.2 ? (
-        <div className="mt-2 border-t border-white/[0.08] pt-2">
-          <SliderRow label="Trim start" value={Number(trim.start.toFixed(1))} min={0} max={Math.max(0.1, duration - 0.1)} step={0.1}
-            onChange={(v) => updateLive(ids, { trimStart: Math.min(v, trim.end - 0.1) })}
-            onCommit={() => update(ids, { trimStart: trim.start })}
-            format={(v) => `${v.toFixed(1)}s`} />
-          <SliderRow label="Trim end" value={Number(trim.end.toFixed(1))} min={0.1} max={duration} step={0.1}
-            onChange={(v) => updateLive(ids, { trimEnd: Math.max(v, trim.start + 0.1) })}
-            onCommit={() => update(ids, { trimEnd: trim.end })}
-            format={(v) => `${v.toFixed(1)}s`} />
-        </div>
-      ) : null}
-      <p className="text-[10px] text-white/40 leading-relaxed mt-2">
-        Media plays in Preview / Present mode and in exported video (audio muxing is best-effort per browser).
-      </p>
-    </ToolbarPopover>
-  )
-}
-
-function BeatSyncPopover({ el, ids, bpm }: { el: AnyElement; ids: string[]; bpm: number }) {
-  const update = useEditorStore((s) => s.updateElements)
-  const updateLive = useEditorStore((s) => s.updateElementsLive)
-  const strength = Math.round((el.beatPulse ?? 0) * 100)
-  return (
-    <ToolbarPopover
-      width={252}
-      trigger={(open) => (
-        <button className="cv-tbtn gap-1 !px-2.5" data-active={open || strength > 0} aria-label="Beat Sync" title="Beat Sync — pulse this element on the music's beats">
-          <Activity size={14} /> <span className="text-[12px] hidden lg:inline">Beat{strength > 0 ? ` ${strength}%` : ''}</span>
-        </button>
-      )}
-    >
-      <div className="text-[10px] font-semibold text-white/45 uppercase tracking-wide mb-1.5">
-        Beat Sync · {Math.round(bpm)} BPM
-      </div>
-      <SliderRow label="Pulse" value={strength} min={0} max={100} step={1}
-        onChange={(v) => updateLive(ids, { beatPulse: v / 100 })}
-        onCommit={() => update(ids, { beatPulse: (el.beatPulse ?? 0) })}
-        format={(v) => (v === 0 ? 'off' : `+${(v * 0.12).toFixed(2)}× scale`)} />
-      <p className="text-[10px] text-white/40 leading-relaxed mt-2">
-        The element scales on every beat of the page's audio (Preview, Present and video export). Enable “Play on page open” on the audio element so the music runs with it.
-      </p>
-    </ToolbarPopover>
-  )
-}
-
-// ── v0.6: table / frame / embed toolbars ──────────────────────
+// ── table / frame / embed toolbars ──────────────────────
 
 function TableToolbar({ table, ids }: { table: TableElement; ids: string[] }) {
   const update = useEditorStore((s) => s.updateElements)
@@ -858,7 +695,7 @@ function EmbedToolbar({ embed, ids }: { embed: EmbedElement; ids: string[] }) {
           onKeyDown={(e) => {
             if (e.key === 'Enter' && editingUrl.trim()) update(ids, { url: editingUrl.trim(), title: undefined })
           }}
-          className="w-full h-8 rounded-lg bg-white/[0.06] border border-white/10 px-2.5 text-[12px] text-white outline-none focus:border-[#7630D7]"
+          className="w-full h-8 rounded-lg bg-white/[0.06] border border-white/10 px-2.5 text-[12px] text-white outline-none focus:border-[#f0c419]"
           aria-label="Embed URL"
         />
         <div className="flex gap-1.5 mt-2">
@@ -934,7 +771,7 @@ function PositionPopover({ ids, count, element }: { ids: string[]; count: number
               onClick={() => setRatio(!ratio)}
               title="Lock aspect ratio"
             >
-              <Lock size={12} className={ratio ? 'text-[#7630D7]' : 'opacity-50'} />
+              <Lock size={12} className={ratio ? 'text-[#f0c419]' : 'opacity-50'} />
               Ratio
             </button>
           </div>
@@ -943,6 +780,12 @@ function PositionPopover({ ids, count, element }: { ids: string[]; count: number
             <NumField label="Y" value={Math.round(el.y)} onCommit={(v) => store.updateElements(ids, { y: Math.round(v) })} />
             <NumField label="Rotate" value={Math.round(el.rotation)} suffix="°" onCommit={(v) => store.updateElements(ids, { rotation: ((v % 360) + 360) % 360 })} />
           </div>
+          {store.printSpec.enabled && (
+            <div className="mt-2 rounded-lg bg-[#14161a] border border-[#2e333d] px-2 py-1 text-[10px] font-mono text-[#f0c419]/90 flex items-center justify-between tabular-nums">
+              <span>{pxToMm(el.x, store.printSpec.dpi).toFixed(1)}, {pxToMm(el.y, store.printSpec.dpi).toFixed(1)} mm</span>
+              <span>{pxToMm(W, store.printSpec.dpi).toFixed(1)}×{pxToMm(H, store.printSpec.dpi).toFixed(1)} mm</span>
+            </div>
+          )}
         </div>
       )}
     </ToolbarPopover>
@@ -958,12 +801,12 @@ function MaskThumb({ shape, sides, innerRatio, active }: { shape: string; sides?
       {pts ? (
         <polygon
           points={pts.map(([x, y]) => `${x},${y}`).join(' ')}
-          fill={active ? '#02C0CC33' : '#FFFFFF22'}
-          stroke={active ? '#02C0CC' : '#FFFFFF66'}
+          fill={active ? '#68a8e833' : '#FFFFFF22'}
+          stroke={active ? '#68a8e8' : '#FFFFFF66'}
           strokeWidth={4}
         />
       ) : (
-        <rect x={10} y={10} width={80} height={80} rx={10} fill="none" stroke={active ? '#02C0CC' : '#FFFFFF66'} strokeWidth={4} strokeDasharray="10 8" />
+        <rect x={10} y={10} width={80} height={80} rx={10} fill="none" stroke={active ? '#68a8e8' : '#FFFFFF66'} strokeWidth={4} strokeDasharray="10 8" />
       )}
     </svg>
   )
@@ -997,7 +840,7 @@ function MaskPopover({ el, ids }: { el: ImageElement; ids: string[] }) {
             aria-label={MASK_SHAPE_LABELS[m]}
             className={cn(
               'h-[38px] rounded-lg border flex items-center justify-center p-1 transition-colors',
-              current === m ? 'border-[#02C0CC] bg-[#02C0CC]/10' : 'border-white/10 hover:border-white/30'
+              current === m ? 'border-[#68a8e8] bg-[#68a8e8]/10' : 'border-white/10 hover:border-white/30'
             )}
           >
             <MaskThumb shape={m} sides={el.maskSides} innerRatio={el.maskInnerRatio} active={current === m} />
@@ -1090,7 +933,7 @@ function ImageFilterPopover({ el, ids }: { el: ImageElement; ids: string[] }) {
             onClick={() => update(ids, { filter: p.id, filterIntensity: p.id === 'none' ? 100 : intensity })}
             className={cn(
               'rounded-lg overflow-hidden border transition-colors',
-              active === p.id ? 'border-[#7630D7] bg-white/[0.13]' : 'border-white/10 hover:border-white/25'
+              active === p.id ? 'border-[#f0c419] bg-white/[0.13]' : 'border-white/10 hover:border-white/25'
             )}
           >
             <FilterThumb image={image} preset={p.id} intensity={intensity} />
@@ -1151,7 +994,7 @@ function SliderRowMini({ label, value, min, max, onChange, onCommit }: { label: 
       <input
         type="range"
         className="cv-slider w-full"
-        style={{ background: `linear-gradient(to right, #7630D7 ${((value - min) / (max - min)) * 100}%, rgba(255,255,255,0.14) ${((value - min) / (max - min)) * 100}%)` }}
+        style={{ background: `linear-gradient(to right, #f0c419 ${((value - min) / (max - min)) * 100}%, rgba(255,255,255,0.14) ${((value - min) / (max - min)) * 100}%)` }}
         min={min}
         max={max}
         value={value}
@@ -1177,7 +1020,7 @@ function NumField({ label, value, onCommit, suffix }: { label: string; value: nu
           onChange={(e) => setV(e.target.value)}
           onBlur={() => { setEditing(false); const n = Number(v); if (!Number.isNaN(n)) onCommit(n) }}
           onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
-          className="h-7 w-full rounded-lg bg-white/[0.07] border border-white/10 px-1 text-[11px] text-white text-center outline-none focus:border-[#7630D7] [color-scheme:dark]"
+          className="h-7 w-full rounded-lg bg-white/[0.07] border border-white/10 px-1 text-[11px] text-white text-center outline-none focus:border-[#f0c419] [color-scheme:dark]"
           aria-label={label}
         />
         {suffix && <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] text-white/35 pointer-events-none">{suffix}</span>}
@@ -1213,99 +1056,7 @@ function TBtn({ children, onClick, title, ariaLabel, disabled, danger, className
 
 const Divider = () => <span className="w-px h-5 bg-white/15 mx-1 shrink-0" />
 
-// ── v0.13 (P4): plugin element properties slot ───────────────
-
-/** One schema-driven field row (host-rendered — no plugin code runs
- *  in the toolbar; research §4.4 "UI — properties slot"). */
-function PluginToolbar({ plugin, ids }: { plugin: PluginElement; ids: string[] }) {
-  const setPanel = useEditorStore((s) => s.setPanel)
-  const system = useSyncExternalStore(subscribePluginSystem, getPluginSystemState, getPluginSystemState)
-
-  const install = system.installs.get(plugin.pluginId)
-  const spec = install?.elements.find((e) => e.kind === plugin.kind)
-  const patchData = async (patch: Record<string, unknown>) => {
-    if (!install) return
-    // host-side editing acts with the install's identity (the host is
-    // trusted; the caller scoping exists so PLUGINS cannot forge each
-    // other's elements — the user owns the design)
-    await applyDesignAction(
-      { type: 'updatePluginElementData', ids, patch },
-      { pluginId: install.pluginId, pluginVersion: install.version, elementKinds: install.elements.map((e) => e.kind) },
-    )
-  }
-
-  return (
-    <>
-      {spec ? (
-        spec.schema.slice(0, 5).map((raw) => {
-          const f = raw as { key: string; type: string; label: string; min?: number; max?: number; step?: number; maxLength?: number; options?: { value: string; label: string }[] }
-          const value = plugin.data[f.key]
-          const inputCls = 'h-7 rounded-lg bg-white/[0.07] border border-white/10 px-1.5 text-[11px] text-white outline-none focus:border-[#7630D7] [color-scheme:dark]'
-          return (
-            <label key={f.key} className="flex items-center gap-1.5 shrink-0" title={f.label}>
-              <span className="text-[10px] text-white/45">{f.label}</span>
-              {f.type === 'text' && (
-                <input
-                  defaultValue={typeof value === 'string' ? value : ''}
-                  maxLength={f.maxLength ?? 200}
-                  onBlur={(e) => { const v = e.target.value; if (v !== (plugin.data[f.key] ?? '')) void patchData({ [f.key]: v }) }}
-                  className={cn(inputCls, 'w-28')}
-                  aria-label={f.label}
-                />
-              )}
-              {(f.type === 'number' || f.type === 'range') && (
-                <input
-                  type="number"
-                  defaultValue={Number(value ?? f.min ?? 0)}
-                  min={f.min}
-                  max={f.max}
-                  step={f.step ?? 1}
-                  onBlur={(e) => {
-                    const n = Number(e.target.value)
-                    const clamped = Math.min(f.max ?? Infinity, Math.max(f.min ?? -Infinity, Number.isFinite(n) ? n : (f.min ?? 0)))
-                    if (clamped !== Number(plugin.data[f.key] ?? NaN)) void patchData({ [f.key]: clamped })
-                  }}
-                  className={cn(inputCls, 'w-16 text-center')}
-                  aria-label={f.label}
-                />
-              )}
-              {f.type === 'color' && (
-                <input
-                  type="color"
-                  defaultValue={typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#7630D7'}
-                  onBlur={(e) => { const v = e.target.value; if (v !== plugin.data[f.key]) void patchData({ [f.key]: v }) }}
-                  className="h-7 w-8 rounded-lg border border-white/10 bg-transparent cursor-pointer"
-                  aria-label={f.label}
-                />
-              )}
-              {f.type === 'select' && (
-                <select
-                  defaultValue={typeof value === 'string' ? value : (f.options?.[0]?.value ?? '')}
-                  onChange={(e) => { const v = e.target.value; if (v !== plugin.data[f.key]) void patchData({ [f.key]: v }) }}
-                  className={cn(inputCls, 'w-24')}
-                  aria-label={f.label}
-                >
-                  {(f.options ?? []).map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
-              )}
-            </label>
-          )
-        })
-      ) : (
-        <span className="text-[11px] text-white/40 shrink-0" title="Install the app to edit this element's settings">
-          {install ? `"${plugin.kind}" settings` : 'App not installed — settings unavailable'}
-        </span>
-      )}
-      <TBtn onClick={() => setPanel('apps')} title="Open in app (Apps panel)" ariaLabel="Open in app">
-        <LayoutGrid size={14} />
-      </TBtn>
-    </>
-  )
-}
-
-// ── v0.14 (D7): chart toolbar — kind switcher, data editor, options ──
+// ── chart toolbar — kind switcher, data editor, options ──
 
 const CHART_KIND_ICONS: Record<ChartKind, typeof BarChart3> = {
   bar: BarChart3,
@@ -1429,7 +1180,7 @@ function ChartToggle({ label, active, onClick }: { label: string; active: boolea
       aria-pressed={active}
       className={cn(
         'h-7 rounded-md px-2.5 text-[11px] border transition-colors shrink-0',
-        active ? 'bg-[#7630D7] border-[#7630D7] text-white' : 'bg-white/[0.05] border-white/10 text-white/60 hover:text-white'
+        active ? 'bg-[#f0c419] border-[#f0c419] text-[#14161a] font-semibold' : 'bg-white/[0.05] border-white/10 text-white/60 hover:text-white'
       )}
     >
       {label}
@@ -1458,12 +1209,12 @@ function ChartNumInput({ value, onCommit, ariaLabel, className }: { value: numbe
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
       }}
-      className={cn('w-14 bg-white/[0.06] rounded-md px-1.5 py-1 text-[12px] text-white/90 border border-white/10 focus:border-[#7630D7] outline-none tabular-nums', className)}
+      className={cn('w-14 bg-white/[0.06] rounded-md px-1.5 py-1 text-[12px] text-white/90 border border-white/10 focus:border-[#f0c419] outline-none tabular-nums', className)}
     />
   )
 }
 
-const CV_INPUT_CLS = 'bg-white/[0.06] rounded-md px-1.5 py-1 text-[12px] text-white/90 border border-white/10 focus:border-[#7630D7] outline-none'
+const CV_INPUT_CLS = 'bg-white/[0.06] rounded-md px-1.5 py-1 text-[12px] text-white/90 border border-white/10 focus:border-[#f0c419] outline-none'
 
 function ChartDataEditor({ chart, ids }: { chart: ChartElement; ids: string[] }) {
   const update = useEditorStore((s) => s.updateElements)

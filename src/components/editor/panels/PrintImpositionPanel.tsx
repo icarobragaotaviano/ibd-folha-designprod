@@ -12,7 +12,8 @@ import {
   type PrintDpi,
   type PrintOrientation,
 } from '@/lib/imposition'
-import { downloadImposedPdf, exportImposedPdf } from '@/lib/imposition/imposed-pdf'
+import { downloadImposedPdf } from '@/lib/imposition/imposed-pdf'
+import { exportAdvancedImposedPdf, type PdfColorProfile } from '@/lib/studio/advanced-pdf'
 import { fetchDriveStatus, uploadBlobToDrive } from '@/lib/drive/browser-upload'
 import { collectPluginElements, primePluginRenders } from '@/lib/plugins/renderer-cache'
 import { inlineMediaImages } from '@/lib/svg-export'
@@ -41,6 +42,8 @@ export function PrintImpositionPanel() {
   const [exporting, setExporting] = useState(false)
   const [savingDrive, setSavingDrive] = useState(false)
   const [driveConfigured, setDriveConfigured] = useState(false)
+  const [colorProfile, setColorProfile] = useState<PdfColorProfile>('pdf-x1a')
+  const [colorBars, setColorBars] = useState(true)
 
   useEffect(() => {
     let live = true
@@ -81,7 +84,7 @@ export function PrintImpositionPanel() {
   const generateImposedResult = async () => {
     await primePluginRenders(collectPluginElements(pages), 'export')
     const inlined = await inlineMediaImages(pages)
-    const result = await exportImposedPdf({
+    const result = await exportAdvancedImposedPdf({
       designWidth: canvasBridge.pageWidth || 1080,
       designHeight: canvasBridge.pageHeight || 1080,
       pages: inlined,
@@ -89,6 +92,13 @@ export function PrintImpositionPanel() {
       imposition,
       pixelScale: 2,
       title: designName,
+      colorProfile,
+      marks: {
+        cropMarks: printSpec.cropMarks,
+        registrationMarks: printSpec.regMarks,
+        colorBars,
+        pageInfo: true,
+      },
     })
     const base =
       (designName || 'folha-designprod')
@@ -96,7 +106,7 @@ export function PrintImpositionPanel() {
         .toLowerCase()
         .replace(/[^a-z0-9-_ ]/g, '')
         .replace(/\s+/g, '-') || 'folha-designprod'
-    return { result, filename: `${base}-imposto-${imposition.count}up.pdf` }
+    return { result, filename: `${base}-imposto-${imposition.count}up-${colorProfile}.pdf` }
   }
 
   const handleExportImposed = async () => {
@@ -111,10 +121,18 @@ export function PrintImpositionPanel() {
     setExporting(true)
     try {
       const { result, filename } = await generateImposedResult()
-      downloadImposedPdf(result, filename)
+      downloadImposedPdf(
+        {
+          blob: result.blob,
+          sheets: result.pages,
+          itemsPerSheet: result.itemsPerSheet,
+          bytes: result.bytes,
+        },
+        filename,
+      )
       toast({
-        title: `PDF Imposto gerado (${imposition.count} up)`,
-        description: `${result.sheets} folha(s) ${printSpec.sw}×${printSpec.sh} mm · ${(result.bytes / 1024).toFixed(1)} KB`,
+        title: `PDF Imposto gerado (${imposition.count} up · ${colorProfile.toUpperCase()})`,
+        description: `${result.pages} folha(s) ${printSpec.sw}×${printSpec.sh} mm · ${(result.bytes / 1024).toFixed(1)} KB`,
       })
     } catch (err) {
       toast({
@@ -468,7 +486,7 @@ export function PrintImpositionPanel() {
             </div>
           </div>
 
-          <div className="flex items-center gap-4 pt-1 text-[11px] text-[#b6bcc8]">
+          <div className="flex items-center flex-wrap gap-3 pt-1 text-[11px] text-[#b6bcc8]">
             <label className="inline-flex items-center gap-1.5 cursor-pointer">
               <input
                 type="checkbox"
@@ -487,6 +505,28 @@ export function PrintImpositionPanel() {
               />
               Marcas de registro
             </label>
+            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={colorBars}
+                onChange={(e) => setColorBars(e.target.checked)}
+                className="accent-[#f0c419]"
+              />
+              Barras CMYK
+            </label>
+          </div>
+          <div className="pt-1">
+            <label className={labelCls} htmlFor="imp-profile">Padrão de Cor PDF</label>
+            <select
+              id="imp-profile"
+              value={colorProfile}
+              onChange={(e) => setColorProfile(e.target.value as PdfColorProfile)}
+              className={fieldCls}
+            >
+              <option value="pdf-x1a">PDF/X-1a:2001 (DeviceCMYK)</option>
+              <option value="pdf-x4">PDF/X-4:2010</option>
+              <option value="standard-rgb">PDF RGB Padrão</option>
+            </select>
           </div>
         </div>
 

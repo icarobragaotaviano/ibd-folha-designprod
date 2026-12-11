@@ -3,10 +3,19 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type Konva from 'konva'
-import { Group, Layer, Line, Rect, Stage, Transformer } from 'react-konva'
+import { Group, Label, Layer, Line, Rect, Stage, Tag, Text as KonvaText, Transformer } from 'react-konva'
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { useEditorStore, currentPageData } from '@/store/editor-store'
-import { gradientProps, computeSnap, clamp, pageSize, type GuideLine } from '@/lib/editor-utils'
+import { gradientProps, clamp, pageSize } from '@/lib/editor-utils'
+import {
+  computeResizeSnap,
+  computeSmartSnap,
+  formatDocMeasure,
+  type SmartGuideLine,
+  type SpacingGuide,
+} from '@/lib/studio/smart-guides'
+import { importAdvancedFile } from '@/lib/studio/file-import'
+import { toast } from '@/hooks/use-toast'
 import { canvasBridge } from './canvas-bridge'
 import { ElementNode } from './element-node'
 import { Rulers } from './rulers'
@@ -80,12 +89,16 @@ export default function CanvasStage() {
   const collaborators = useEditorStore((s) => s.collaborators)
   // v0.5: comments mode
   const commentsOpen = useEditorStore((s) => s.commentsOpen)
-  // F2: physical mm print mode
+  // F2: physical mm print mode + studio smart guides
   const printSpec = useEditorStore((s) => s.printSpec)
+  const smartGuideColor = useEditorStore((s) => s.smartGuideColor)
 
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 })
   const [pan, setPan] = useState({ x: 0, y: 0 })
-  const [guides, setGuides] = useState<GuideLine[]>([])
+  const [guides, setGuides] = useState<SmartGuideLine[]>([])
+  const [spacings, setSpacings] = useState<SpacingGuide[]>([])
+  const [dragHud, setDragHud] = useState<{ x: number; y: number; text: string } | null>(null)
+  const [dropActive, setDropActive] = useState(false)
 
   // v0.17 (Wave 2): on-demand webfonts — Konva doesn't redraw when a
   // webfont settles, so the loader broadcasts and we repaint the stage.
@@ -94,8 +107,10 @@ export default function CanvasStage() {
     window.addEventListener('canvix:fonts-loaded', onFonts)
     return () => window.removeEventListener('canvix:fonts-loaded', onFonts)
   }, [])
-  /** v0.7: mirror of `guides` for cheap equality checks during drag */
-  const guidesRef = useRef<GuideLine[]>([])
+  /** v0.7: mirror of `guides` / `spacings` for cheap equality checks during drag */
+  const guidesRef = useRef<SmartGuideLine[]>([])
+  const spacingsRef = useRef<SpacingGuide[]>([])
+  const altPressedRef = useRef(false)
   const [editingTextId, setEditingTextId] = useState<string | null>(null)
   /** v0.6: table cell being edited via the overlay ({ id, row, col }) */
   const [editingCell, setEditingCell] = useState<{ id: string; row: number; col: number } | null>(null)
@@ -182,9 +197,10 @@ export default function CanvasStage() {
     setViewport({ width: containerSize.w, height: containerSize.h })
   }, [containerSize, setViewport])
 
-  // ── space key tracking (space+drag = pan) ──────────────────
+  // ── space & alt key tracking (space+drag = pan, alt = bypass snap) ─
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (e.key === 'Alt') altPressedRef.current = true
       if (e.code === 'Space') {
         const target = e.target as HTMLElement
         if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return
@@ -193,16 +209,23 @@ export default function CanvasStage() {
       }
     }
     const up = (e: KeyboardEvent) => {
+      if (e.key === 'Alt') altPressedRef.current = false
       if (e.code === 'Space') {
         spaceRef.current = false
         if (!panGestureRef.current?.active) containerRef.current?.style.setProperty('cursor', 'default')
       }
     }
+    const blur = () => {
+      altPressedRef.current = false
+      spaceRef.current = false
+    }
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
+    window.addEventListener('blur', blur)
     return () => {
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', blur)
     }
   }, [])
 
@@ -295,66 +318,109 @@ export default function CanvasStage() {
     else nodesRef.current.delete(id)
   }, [])
 
-  // ── snapping during element drag ───────────────────────────
+  // ── snapping during element drag (VectorCraft-inspired Smart Guides) ──
   const handleDragMoveNode = useCallback((id: string, node: Konva.Node) => {
     const state = useEditorStore.getState()
     const p = currentPageData(state)
     const el = p.elements.find((e) => e.id === id)
     if (!el) return
-    const rect =
-      el.type === 'ellipse' || el.type === 'star' || el.type === 'polygon'
-        ? { x: node.x() - el.width / 2, y: node.y() - el.height / 2, width: el.width, height: el.height, rotation: el.rotation }
-        : { x: node.x(), y: node.y(), width: el.width, height: el.height, rotation: el.rotation }
-    // v0.18 (Wave 3): snap-to-grid — rounds the drag position to the grid
-    // BEFORE element snapping, so element alignment still wins on top
-    if (state.snapToGrid && state.gridSize >= 8) {
-      const gs = state.gridSize
-      const topLeft =
-        el.type === 'ellipse' || el.type === 'star' || el.type === 'polygon'
-          ? { x: node.x() - el.width / 2, y: node.y() - el.height / 2 }
-          : { x: node.x(), y: node.y() }
-      const snappedX = Math.round(topLeft.x / gs) * gs
-      const snappedY = Math.round(topLeft.y / gs) * gs
-      node.x(node.x() + (snappedX - topLeft.x))
-      node.y(node.y() + (snappedY - topLeft.y))
+    const centeredOrigin = el.type === 'ellipse' || el.type === 'star' || el.type === 'polygon'
+    const rect = centeredOrigin
+      ? { x: node.x() - el.width / 2, y: node.y() - el.height / 2, width: el.width, height: el.height, rotation: el.rotation }
+      : { x: node.x(), y: node.y(), width: el.width, height: el.height, rotation: el.rotation }
+
+    const { width: pageW, height: pageH } = pageSize(p, state.width, state.height)
+
+    if (altPressedRef.current) {
+      if (guidesRef.current.length) {
+        guidesRef.current = []
+        setGuides([])
+      }
+      if (spacingsRef.current.length) {
+        spacingsRef.current = []
+        setSpacings([])
+      }
+      setDragHud({
+        x: rect.x,
+        y: rect.y + rect.height + 8 / Math.max(0.2, state.zoom),
+        text: `X ${formatDocMeasure(rect.x, state.printSpec)} · Y ${formatDocMeasure(rect.y, state.printSpec)}`,
+      })
+      return
     }
+
     const others = p.elements
       .filter((e) => e.id !== id && e.visible)
       .map((e) => ({ x: e.x, y: e.y, width: e.width, height: e.height, rotation: e.rotation }))
-    // v0.3.1: manual guides act as snap targets (zero-size virtual edges)
-    if (state.showRulers) {
-      const pageId = p.id
-      for (const g of state.manualGuides.filter((gg) => gg.pageId === pageId)) {
-        others.push(
-          g.axis === 'x'
-            ? { x: g.position, y: 0, width: 0, height: 0, rotation: 0 }
-            : { x: 0, y: g.position, width: 0, height: 0, rotation: 0 }
-        )
-      }
-    }
-    const { width: pageW, height: pageH } = pageSize(p, state.width, state.height)
-    const { dx, dy, guides: g } = computeSnap(rect, others, { width: pageW, height: pageH })
+
+    const pageManualGuides = state.showRulers
+      ? state.manualGuides.filter((gg) => gg.pageId === p.id)
+      : []
+
+    const { dx, dy, guides: nextGuides, spacings: nextSpacings } = computeSmartSnap(rect, others, {
+      pageWidth: pageW,
+      pageHeight: pageH,
+      zoom: state.zoom,
+      printSpec: state.printSpec,
+      manualGuides: pageManualGuides,
+      smartGuides: state.smartGuides,
+      snapToPrintGuides: state.snapToPrintGuides,
+      snapEqualSpacing: state.snapEqualSpacing,
+      snapToGrid: state.snapToGrid,
+      gridSizePx: state.gridSize,
+      thresholdScreenPx: state.snapTolerancePx,
+    })
+
     if (dx !== 0 || dy !== 0) {
       node.x(node.x() + dx)
       node.y(node.y() + dy)
     }
-    // v0.7: only re-render when the visible guides actually changed — a new
-    // array with identical values used to re-render the whole canvas per frame.
-    const prev = guidesRef.current
-    const same =
-      prev.length === g.length &&
-      prev.every((pg, i) => pg.axis === g[i].axis && pg.position === g[i].position)
-    if (!same) {
-      guidesRef.current = g
-      setGuides(g)
+
+    const prevG = guidesRef.current
+    const sameG =
+      prevG.length === nextGuides.length &&
+      prevG.every(
+        (pg, i) =>
+          pg.axis === nextGuides[i]!.axis &&
+          pg.position === nextGuides[i]!.position &&
+          pg.start === nextGuides[i]!.start &&
+          pg.end === nextGuides[i]!.end,
+      )
+    if (!sameG) {
+      guidesRef.current = nextGuides
+      setGuides(nextGuides)
     }
+
+    const prevS = spacingsRef.current
+    const sameS =
+      prevS.length === nextSpacings.length &&
+      prevS.every(
+        (ps, i) =>
+          ps.axis === nextSpacings[i]!.axis &&
+          ps.from === nextSpacings[i]!.from &&
+          ps.to === nextSpacings[i]!.to,
+      )
+    if (!sameS) {
+      spacingsRef.current = nextSpacings
+      setSpacings(nextSpacings)
+    }
+
+    const finalX = rect.x + dx
+    const finalY = rect.y + dy
+    setDragHud({
+      x: finalX,
+      y: finalY + rect.height + 8 / Math.max(0.2, state.zoom),
+      text: `X ${formatDocMeasure(finalX, state.printSpec)} · Y ${formatDocMeasure(finalY, state.printSpec)}`,
+    })
   }, [])
 
   // v0.7: stable callback passed to the memoized ElementNodes — an inline
   // closure here would defeat React.memo on every canvas re-render.
   const handleDragEndNode = useCallback(() => {
     guidesRef.current = []
+    spacingsRef.current = []
     setGuides([])
+    setSpacings([])
+    setDragHud(null)
   }, [])
 
   // ── text editing ───────────────────────────────────────────
@@ -955,12 +1021,63 @@ export default function CanvasStage() {
     a.strokeWidth(0)
   }, [])
 
+  const handleCanvasDrop = useCallback(async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    setDropActive(false)
+    const files = Array.from(e.dataTransfer?.files ?? [])
+    if (!files.length) return
+    const state = useEditorStore.getState()
+    for (const file of files) {
+      try {
+        const res = await importAdvancedFile(file, { dpi: state.printSpec.dpi })
+        const importedElements = res.pages.flatMap((pg) => pg.elements)
+        if (res.format === 'pdf' || res.format === 'ai' || res.format === 'psd') {
+          if (res.pages.length === 1 && importedElements.length) {
+            state.addElementsBulk(importedElements)
+          } else {
+            for (const pg of res.pages) {
+              state.appendPage(pg)
+            }
+          }
+        } else if (importedElements.length) {
+          state.addElementsBulk(importedElements)
+        }
+        toast({
+          title: `Arquivo importado: ${file.name}`,
+          description: res.summary,
+        })
+      } catch (err) {
+        toast({
+          title: `Não foi possível importar ${file.name}`,
+          description: err instanceof Error ? err.message : 'Formato não suportado.',
+          variant: 'destructive',
+        })
+      }
+    }
+  }, [])
+
   return (
     <div
       ref={containerRef}
+      onDragOver={(e) => {
+        if (e.dataTransfer?.types?.includes('Files')) {
+          e.preventDefault()
+          if (!dropActive) setDropActive(true)
+        }
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDropActive(false)
+      }}
+      onDrop={(e) => void handleCanvasDrop(e)}
       className="relative w-full h-full overflow-hidden"
       style={{ touchAction: 'none', cursor: tool === 'draw' && editingMode === 'editing' ? 'crosshair' : editingMode === 'viewing' ? 'default' : undefined }}
     >
+      {dropActive && (
+        <div className="pointer-events-none absolute inset-4 z-40 rounded-2xl border-2 border-dashed border-[#f0c419] bg-[#14161a]/80 backdrop-blur-sm flex flex-col items-center justify-center gap-1.5 text-center">
+          <span className="text-sm font-bold text-[#f0c419]">Solte para importar no canvas</span>
+          <span className="text-xs font-mono text-[#b6bcc8]">PDF · AI · SVG · PSD · PNG · JPG</span>
+        </div>
+      )}
       {containerSize.w > 0 && (
         <Stage
           ref={stageRef}
@@ -1054,16 +1171,45 @@ export default function CanvasStage() {
                 keepRatio
                 rotateEnabled
                 flipEnabled={false}
-                boundBoxFunc={(oldBox, newBox) => (newBox.width < 8 || newBox.height < 8 ? oldBox : newBox)}
-                // canva-measured selection chrome: #7630D7 2px border + white circle handles.
-                // v0.35 (M1): Konva's Transformer overrides getAbsoluteTransform to ignore
-                // its ancestors — it renders chrome in ABSOLUTE stage px whatever the
-                // zoom group does. So these are plain screen px: 24px targets (WCAG
-                // 2.5.8) when the primary pointer is coarse, the canva-measured 10px
-                // for mice. (The old `value / zoom` props double-compensated: at
-                // zoom ≠ 1 the anchors rendered at size/zoom screen px and Konva's
-                // corner rotate zones (anchorSize × 2) swallowed taps far outside
-                // the element — near-selection taps could never deselect.)
+                boundBoxFunc={(oldBox, newBox) => {
+                  if (newBox.width < 8 || newBox.height < 8) return oldBox
+                  const st = useEditorStore.getState()
+                  if (altPressedRef.current || !st.smartGuides) return newBox
+                  const inv = 1 / Math.max(0.05, zoom)
+                  const p = currentPageData(st)
+                  const others = p.elements
+                    .filter((e) => !st.selectedIds.includes(e.id) && e.visible)
+                    .map((e) => ({ x: e.x, y: e.y, width: e.width, height: e.height, rotation: e.rotation }))
+                  const oldPage = {
+                    x: (oldBox.x - pan.x) * inv,
+                    y: (oldBox.y - pan.y) * inv,
+                    width: oldBox.width * inv,
+                    height: oldBox.height * inv,
+                  }
+                  const newPage = {
+                    x: (newBox.x - pan.x) * inv,
+                    y: (newBox.y - pan.y) * inv,
+                    width: newBox.width * inv,
+                    height: newBox.height * inv,
+                  }
+                  const snapped = computeResizeSnap(oldPage, newPage, others, {
+                    pageWidth: pw,
+                    pageHeight: ph,
+                    zoom,
+                    printSpec: st.printSpec,
+                    manualGuides: st.showRulers ? st.manualGuides.filter((g) => g.pageId === p.id) : [],
+                    smartGuides: st.smartGuides,
+                    snapToPrintGuides: st.snapToPrintGuides,
+                    thresholdScreenPx: st.snapTolerancePx,
+                  })
+                  return {
+                    ...newBox,
+                    x: pan.x + snapped.box.x * zoom,
+                    y: pan.y + snapped.box.y * zoom,
+                    width: snapped.box.width * zoom,
+                    height: snapped.box.height * zoom,
+                  }
+                }}
                 borderStroke={SELECTION_COLOR}
                 borderStrokeWidth={chrome.borderStrokeWidth}
                 borderDash={undefined}
@@ -1079,13 +1225,104 @@ export default function CanvasStage() {
                 padding={chrome.padding}
                 useSingleNodeRotation
               />
-              {/* snapping guides — canva #9954FF 2px */}
-              {guides.map((g, i) =>
-                g.axis === 'x' ? (
-                  <Rect key={i} x={g.position} y={0} width={2 / zoom} height={ph} fill={GUIDE_COLOR} listening={false} />
-                ) : (
-                  <Rect key={i} x={0} y={g.position} width={pw} height={2 / zoom} fill={GUIDE_COLOR} listening={false} />
+              {/* VectorCraft-inspired smart alignment guides + semantic pills */}
+              {guides.map((g, i) => {
+                const isPrintLine = g.kind === 'trim' || g.kind === 'safe' || g.kind === 'bleed'
+                const stroke = isPrintLine ? '#f0c419' : smartGuideColor
+                const mid = (g.start + g.end) / 2
+                return (
+                  <Group key={`sg-${i}`} listening={false}>
+                    <Line
+                      points={
+                        g.axis === 'x'
+                          ? [g.position, g.start, g.position, g.end]
+                          : [g.start, g.position, g.end, g.position]
+                      }
+                      stroke={stroke}
+                      strokeWidth={1.25 / zoom}
+                      dash={isPrintLine ? [5 / zoom, 3 / zoom] : undefined}
+                      listening={false}
+                    />
+                    {g.label && (
+                      <Label
+                        x={g.axis === 'x' ? g.position + 4 / zoom : mid}
+                        y={g.axis === 'x' ? mid : g.position - 16 / zoom}
+                        listening={false}
+                      >
+                        <Tag fill="#14161a" cornerRadius={3 / zoom} opacity={0.88} />
+                        <KonvaText
+                          text={g.label}
+                          fontSize={10 / zoom}
+                          fontFamily="monospace"
+                          fill={stroke}
+                          padding={3 / zoom}
+                        />
+                      </Label>
+                    )}
+                  </Group>
                 )
+              })}
+              {/* Equal-spacing smart measurement bars */}
+              {spacings.map((sp, i) => (
+                <Group key={`sp-${i}`} listening={false}>
+                  <Line
+                    points={
+                      sp.axis === 'x'
+                        ? [sp.from, sp.crossPos, sp.to, sp.crossPos]
+                        : [sp.crossPos, sp.from, sp.crossPos, sp.to]
+                    }
+                    stroke={smartGuideColor}
+                    strokeWidth={1.2 / zoom}
+                    listening={false}
+                  />
+                  <Line
+                    points={
+                      sp.axis === 'x'
+                        ? [sp.from, sp.crossPos - 5 / zoom, sp.from, sp.crossPos + 5 / zoom]
+                        : [sp.crossPos - 5 / zoom, sp.from, sp.crossPos + 5 / zoom, sp.from]
+                    }
+                    stroke={smartGuideColor}
+                    strokeWidth={1.2 / zoom}
+                    listening={false}
+                  />
+                  <Line
+                    points={
+                      sp.axis === 'x'
+                        ? [sp.to, sp.crossPos - 5 / zoom, sp.to, sp.crossPos + 5 / zoom]
+                        : [sp.crossPos - 5 / zoom, sp.to, sp.crossPos + 5 / zoom, sp.to]
+                    }
+                    stroke={smartGuideColor}
+                    strokeWidth={1.2 / zoom}
+                    listening={false}
+                  />
+                  <Label
+                    x={sp.axis === 'x' ? (sp.from + sp.to) / 2 - 18 / zoom : sp.crossPos + 6 / zoom}
+                    y={sp.axis === 'x' ? sp.crossPos + 5 / zoom : (sp.from + sp.to) / 2 - 8 / zoom}
+                    listening={false}
+                  >
+                    <Tag fill="#14161a" cornerRadius={3 / zoom} opacity={0.92} />
+                    <KonvaText
+                      text={sp.label}
+                      fontSize={10 / zoom}
+                      fontFamily="monospace"
+                      fill="#f0c419"
+                      padding={3 / zoom}
+                    />
+                  </Label>
+                </Group>
+              ))}
+              {/* Floating live coordinate HUD during drag */}
+              {dragHud && (
+                <Label x={dragHud.x} y={dragHud.y} listening={false}>
+                  <Tag fill="#14161a" stroke="#3a404d" strokeWidth={1 / zoom} cornerRadius={4 / zoom} opacity={0.94} />
+                  <KonvaText
+                    text={dragHud.text}
+                    fontSize={10.5 / zoom}
+                    fontFamily="monospace"
+                    fill="#e4e7ee"
+                    padding={4 / zoom}
+                  />
+                </Label>
               )}
               {/* v0.3.1: manual ruler guides — draggable; double-click or drag off-page to delete */}
               {showRulers && manualGuides.map((g) =>

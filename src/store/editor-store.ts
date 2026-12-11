@@ -134,6 +134,12 @@ interface EditorState {
   gridSize: number
   /** v0.18 (Wave 3): snap element drags to the grid */
   snapToGrid: boolean
+  /** Smart Guides & precision studio snapping */
+  smartGuides: boolean
+  snapToPrintGuides: boolean
+  snapEqualSpacing: boolean
+  smartGuideColor: '#ff3dfc' | '#68a8e8'
+  snapTolerancePx: number
   /** freehand draw tool — activating one also leaves viewing mode (F3) */
   tool: 'select' | 'draw'
   drawColor: string
@@ -250,6 +256,11 @@ interface EditorState {
   setShowGrid: (on: boolean) => void
   setGridSize: (n: number) => void
   setSnapToGrid: (on: boolean) => void
+  setSmartGuides: (on: boolean) => void
+  setSnapToPrintGuides: (on: boolean) => void
+  setSnapEqualSpacing: (on: boolean) => void
+  setSmartGuideColor: (c: '#ff3dfc' | '#68a8e8') => void
+  setSnapTolerancePx: (n: number) => void
   /** v0.18 (Wave 3): resize ONE page (per-page size override) */
   resizePage: (pageId: string, width: number, height: number) => void
   /** v0.18 (Wave 3): speaker notes for one page */
@@ -356,6 +367,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   showGrid: false,
   gridSize: 40,
   snapToGrid: false,
+  smartGuides: true,
+  snapToPrintGuides: true,
+  snapEqualSpacing: true,
+  smartGuideColor: '#ff3dfc',
+  snapTolerancePx: 7,
   tool: 'select',
   drawColor: '#FFFFFF',
   drawSize: 6,
@@ -939,8 +955,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setPreviewOpen: (open) => set({ previewOpen: open }),
   setPresentOpen: (open) => set({ presentOpen: open }),
   setShowGrid: (on) => set({ showGrid: on }),
-  setGridSize: (n) => set({ gridSize: Math.min(160, Math.max(8, Math.round(n))) }),
+  setGridSize: (n) => set({ gridSize: Math.min(240, Math.max(4, Math.round(n))) }),
   setSnapToGrid: (on) => set({ snapToGrid: on }),
+  setSmartGuides: (on) => set({ smartGuides: on }),
+  setSnapToPrintGuides: (on) => set({ snapToPrintGuides: on }),
+  setSnapEqualSpacing: (on) => set({ snapEqualSpacing: on }),
+  setSmartGuideColor: (c) => set({ smartGuideColor: c }),
+  setSnapTolerancePx: (n) => set({ snapTolerancePx: Math.min(20, Math.max(3, Math.round(n))) }),
 
   // v0.18 (Wave 3): per-page size — history-stamped like every other page op.
   // Values are clamped by pageSize() on read; here we just round + store.

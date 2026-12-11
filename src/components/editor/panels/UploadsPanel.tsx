@@ -2,66 +2,60 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Upload, Trash2, ImageIcon, Replace, Wallpaper, Music, Film, Loader2, Pencil } from 'lucide-react'
-import { replaceSelectedImage, addImageFromSrc, addAudioFromLibrary, addVideoFromLibrary, uploadImageToLibrary, addAudioFromFile, addVideoFromFile, probeImageSize } from '../add-element'
+import { Upload, Trash2, ImageIcon, Replace, Wallpaper, Loader2, Pencil, FileType2, AlertCircle } from 'lucide-react'
+import { replaceSelectedImage, addImageFromSrc, uploadImageToLibrary, probeImageSize } from '../add-element'
 import { createImageElement } from '@/lib/types'
+import type { PrintDpi } from '@/lib/imposition/units'
+import { importAdvancedFile } from '@/lib/studio/file-import'
 import { useEditorStore } from '@/store/editor-store'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { fetchLibrary, renameLibraryItem, removeLibraryItem, formatBytes, type LibraryItem } from '@/lib/media/library-client'
+import { PanelShell } from './panel-shell'
 
-// ── v0.14 (D1): the persistent uploads library ──────────────
-// The panel reads the media store (GET /api/media/library) — uploads
-// survive reload, follow the account (anon rows are claimed on login),
-// and are sha256-deduped server-side. Images insert by served URL;
-// audio/video keep their upload-time analysis by probing the blob.
-// Removing an item only clears keepInLibrary: designs already using
-// it keep working (the GC protects referenced rows).
-
-interface MediaUpload {
+interface UploadJob {
   key: string
   name: string
-  kind: 'image' | 'audio' | 'video'
   ratio: number
   failed?: boolean
 }
 
 export function UploadsPanel() {
   const fileRef = useRef<HTMLInputElement>(null)
-  const [mediaUploads, setMediaUploads] = useState<MediaUpload[]>([])
+  const [uploads, setUploads] = useState<UploadJob[]>([])
   const [items, setItems] = useState<LibraryItem[] | null>(null)
   const [quota, setQuota] = useState<{ used: number; total: number } | null>(null)
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null)
+  const [svgMode, setSvgMode] = useState<'editable' | 'raster'>('editable')
+  const [importDpi, setImportDpi] = useState<PrintDpi>(300)
+  const [resizePageToImport, setResizePageToImport] = useState(true)
+
   const selectedIds = useEditorStore((s) => s.selectedIds)
   const pages = useEditorStore((s) => s.pages)
   const currentPage = useEditorStore((s) => s.currentPage)
-  const hasImageSelected = pages[currentPage].elements.some(
-    (e) => selectedIds.includes(e.id) && e.type === 'image'
+  const hasImageSelected = pages[currentPage]?.elements.some(
+    (e) => selectedIds.includes(e.id) && e.type === 'image',
   )
 
   const refresh = useCallback(async () => {
     try {
       const lib = await fetchLibrary()
-      setItems(lib.items)
+      setItems(lib.items.filter((i) => i.mime.startsWith('image/')))
       setQuota({ used: lib.usedBytes, total: lib.quotaBytes })
     } catch {
-      // offline / 5xx — keep whatever we had; the panel is non-critical
+      /* offline */
     }
   }, [])
 
   useEffect(() => {
-    // async state updates live in the .then — never synchronously
-    // inside the effect body (react-hooks/set-state-in-effect)
     let cancelled = false
     void fetchLibrary()
       .then((lib) => {
         if (cancelled) return
-        setItems(lib.items)
+        setItems(lib.items.filter((i) => i.mime.startsWith('image/')))
         setQuota({ used: lib.usedBytes, total: lib.quotaBytes })
       })
-      .catch(() => {
-        // offline / 5xx — the panel shows its empty state
-      })
+      .catch(() => {})
     return () => {
       cancelled = true
     }
@@ -69,47 +63,77 @@ export function UploadsPanel() {
 
   const handleFiles = async (files: FileList | null) => {
     if (!files?.length) return
+    const state = useEditorStore.getState()
+
     for (const file of Array.from(files)) {
-      const kind = file.type.startsWith('image/')
-        ? 'image'
-        : file.type.startsWith('audio/')
-          ? 'audio'
-          : file.type.startsWith('video/')
-            ? 'video'
-            : null
-      if (!kind) continue
+      const lower = file.name.toLowerCase()
+      const isComplexOrDoc =
+        lower.endsWith('.pdf') ||
+        lower.endsWith('.ai') ||
+        lower.endsWith('.svg') ||
+        lower.endsWith('.psd') ||
+        lower.endsWith('.eps') ||
+        lower.endsWith('.tif') ||
+        lower.endsWith('.tiff') ||
+        lower.endsWith('.designprod.json') ||
+        lower.endsWith('.json')
+
       const key = `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
-      setMediaUploads((prev) => [...prev, { key, name: file.name, kind, ratio: 0 }])
+      setUploads((prev) => [...prev, { key, name: file.name, ratio: 0.25 }])
+
       try {
-        if (kind === 'image') {
-          // v0.14 (D1): images go to the media store — server bytes,
-          // dedupe, quota, library persistence (not document embedding)
+        if (isComplexOrDoc) {
+          const res = await importAdvancedFile(file, { dpi: importDpi, svgMode })
+          setUploads((prev) => prev.map((u) => (u.key === key ? { ...u, ratio: 0.9 } : u)))
+
+          if (resizePageToImport && res.detectedPrintSpec?.trimWidthMm && res.detectedPrintSpec?.trimHeightMm) {
+            state.enablePrintMode(
+              res.detectedPrintSpec.trimWidthMm,
+              res.detectedPrintSpec.trimHeightMm,
+              res.detectedPrintSpec.bleedMm ?? 0,
+              importDpi,
+            )
+          }
+
+          if ((res.format === 'pdf' || res.format === 'ai' || res.format === 'designprod-json') && res.pages.length > 1) {
+            for (const pg of res.pages) state.appendPage(pg)
+          } else {
+            const els = res.pages.flatMap((pg) => pg.elements)
+            if (els.length) state.addElementsBulk(els)
+          }
+
+          toast({
+            title: `Arquivo importado: ${file.name}`,
+            description: res.warnings[0] ?? res.summary,
+          })
+          setUploads((prev) => prev.map((u) => (u.key === key ? { ...u, ratio: 1 } : u)))
+          continue
+        }
+
+        if (file.type.startsWith('image/')) {
           const { src, w, h } = await uploadImageToLibrary(file, (ratio) => {
-            setMediaUploads((prev) => prev.map((u) => (u.key === key ? { ...u, ratio } : u)))
+            setUploads((prev) => prev.map((u) => (u.key === key ? { ...u, ratio } : u)))
           })
           if (hasImageSelected) {
             replaceSelectedImage(src, w, h)
-            toast({ title: 'Image replaced' })
+            toast({ title: 'Imagem substituída' })
           } else {
             addImageFromSrc(src, w, h)
-            toast({ title: 'Image uploaded to your library' })
+            toast({ title: 'Imagem adicionada à biblioteca e canvas' })
           }
-        } else {
-          const add = kind === 'audio' ? addAudioFromFile : addVideoFromFile
-          await add(file, (ratio) => {
-            setMediaUploads((prev) => prev.map((u) => (u.key === key ? { ...u, ratio } : u)))
-          })
-          toast({ title: kind === 'audio' ? 'Audio added — open Preview to play it' : 'Video added — open Preview to play it' })
+          continue
         }
+
+        throw new Error(`Formato não suportado: ${file.name}`)
       } catch (err) {
-        setMediaUploads((prev) => prev.map((u) => (u.key === key ? { ...u, failed: true } : u)))
+        setUploads((prev) => prev.map((u) => (u.key === key ? { ...u, failed: true } : u)))
         toast({
-          title: `Could not upload ${kind}`,
-          description: err instanceof Error ? err.message.slice(0, 140) : undefined,
+          title: `Falha ao importar ${file.name}`,
+          description: err instanceof Error ? err.message.slice(0, 160) : 'Erro inesperado.',
           variant: 'destructive',
         })
       } finally {
-        setTimeout(() => setMediaUploads((prev) => prev.filter((u) => u.key !== key)), 30_000)
+        setTimeout(() => setUploads((prev) => prev.filter((u) => u.key !== key)), 20_000)
       }
     }
     void refresh()
@@ -117,21 +141,15 @@ export function UploadsPanel() {
 
   const insertItem = async (item: LibraryItem) => {
     try {
-      if (item.mime.startsWith('image/')) {
-        const { w, h } = await probeImageSize(`/api/media/${item.id}`)
-        if (hasImageSelected) {
-          replaceSelectedImage(`/api/media/${item.id}`, w, h)
-          toast({ title: 'Image replaced' })
-        } else {
-          addImageFromSrc(`/api/media/${item.id}`, w, h)
-        }
-      } else if (item.mime.startsWith('audio/')) {
-        await addAudioFromLibrary(item.id, item.name ?? 'Audio')
-      } else if (item.mime.startsWith('video/')) {
-        await addVideoFromLibrary(item.id, item.name ?? 'Video')
+      const { w, h } = await probeImageSize(`/api/media/${item.id}`)
+      if (hasImageSelected) {
+        replaceSelectedImage(`/api/media/${item.id}`, w, h)
+        toast({ title: 'Imagem substituída' })
+      } else {
+        addImageFromSrc(`/api/media/${item.id}`, w, h)
       }
     } catch {
-      toast({ title: 'Could not insert this file', variant: 'destructive' })
+      toast({ title: 'Não foi possível inserir o arquivo', variant: 'destructive' })
     }
   }
 
@@ -147,14 +165,14 @@ export function UploadsPanel() {
         y: Math.round((state.height - bh) / 2),
         width: bw,
         height: bh,
-      })
+      }),
     )
     const el = useEditorStore.getState().pages[useEditorStore.getState().currentPage].elements.at(-1)
     if (el) {
       state.moveLayer(el.id, 'back')
       state.setLock([el.id], true)
     }
-    toast({ title: 'Set as background' })
+    toast({ title: 'Definida como fundo' })
   }
 
   const commitRename = async () => {
@@ -169,7 +187,7 @@ export function UploadsPanel() {
       await renameLibraryItem(id, trimmed)
     } catch {
       setItems(prev)
-      toast({ title: 'Could not rename', variant: 'destructive' })
+      toast({ title: 'Não foi possível renomear', variant: 'destructive' })
     }
   }
 
@@ -180,198 +198,209 @@ export function UploadsPanel() {
     try {
       await removeLibraryItem(item.id)
       if (prevQuota) setQuota({ ...prevQuota, used: Math.max(0, prevQuota.used - item.size) })
-      toast({
-        title: 'Removed from your library',
-        description: 'Designs already using this file keep working.',
-      })
+      toast({ title: 'Removido da biblioteca' })
     } catch {
       setItems(prev)
       setQuota(prevQuota)
-      toast({ title: 'Could not remove', variant: 'destructive' })
+      toast({ title: 'Não foi possível remover', variant: 'destructive' })
     }
   }
 
   return (
-    <div className="flex flex-col h-full bg-[#16181D] text-[#EDEEF2]">
-      <div className="px-4 pt-4 pb-3 border-b border-white/[0.07] shrink-0">
-        <h3 className="font-bold text-sm">Uploads</h3>
-        <p className="text-xs text-white/50 mt-0.5">
-          {hasImageSelected ? 'Click a file to replace the selected image.' : 'Your files follow your account.'}
-        </p>
-        {hasImageSelected && (
-          <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#02C0CC] bg-[#02C0CC]/10 border border-[#02C0CC]/25 rounded-full px-2.5 py-1">
-            <Replace size={11} /> Replace mode
-          </div>
-        )}
-      </div>
+    <PanelShell
+      title="Importar & Biblioteca"
+      subtitle="PDF, Illustrator (.ai), SVG, PSD, TIFF, PNG, JPG"
+    >
       <div
-        className="flex-1 overflow-y-auto cv-scroll-dark p-4"
+        className="space-y-4"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault()
           void handleFiles(e.dataTransfer.files)
         }}
       >
+        {hasImageSelected && (
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#68a8e8] bg-[#68a8e8]/10 border border-[#68a8e8]/30 rounded-full px-2.5 py-1">
+            <Replace size={11} /> Modo substituir imagem selecionada
+          </div>
+        )}
+
         <button
           onClick={() => fileRef.current?.click()}
-          className="w-full rounded-xl border-2 border-dashed border-white/15 hover:border-[#7630D7] hover:bg-[#7630D7]/10 transition-all py-8 flex flex-col items-center gap-2 text-white/50"
-          aria-label="Upload images and media"
+          className="w-full rounded-xl border-2 border-dashed border-[#2e333d] hover:border-[#f0c419] hover:bg-[#f0c419]/5 transition-all py-7 px-3 flex flex-col items-center gap-2 text-[#8890a0]"
+          aria-label="Importar arquivos gráficos e imagens"
         >
-          <Upload size={22} />
-          <span className="text-sm font-medium text-white/80">Click or drag files here</span>
-          <span className="text-xs">PNG, JPG, SVG, GIF — plus MP3/WAV audio &amp; MP4/WebM video</span>
+          <Upload size={22} className="text-[#f0c419]" />
+          <span className="text-sm font-semibold text-[#e4e7ee]">Clique ou arraste arquivos aqui</span>
+          <span className="text-[11px] font-mono text-center text-[#8890a0]">
+            PDF · AI · SVG · PSD · PNG · JPG · WebP · .designprod.json
+          </span>
         </button>
+
         <input
           ref={fileRef}
           type="file"
-          accept="image/*,audio/*,video/*"
+          accept=".pdf,.ai,.svg,.psd,.eps,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff,.designprod.json,.json,image/*"
           multiple
           className="hidden"
           onChange={(e) => {
             void handleFiles(e.target.files)
             e.target.value = ''
           }}
-          aria-label="File upload"
+          aria-label="Upload de arquivo"
         />
 
-        {mediaUploads.length > 0 && (
-          <div className="mt-4 flex flex-col gap-2">
-            <h4 className="text-xs font-semibold text-white/50">Uploading</h4>
-            {mediaUploads.map((u) => (
+        {/* Advanced import options */}
+        <div className="rounded-lg border border-[#2e333d] bg-[#14161a] p-3 space-y-2.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#e4e7ee]">
+            <FileType2 size={13} className="text-[#68a8e8]" /> Opções de Importação Avançada
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <span className="block text-[10px] font-mono uppercase text-[#8890a0] mb-1">SVG</span>
+              <select
+                value={svgMode}
+                onChange={(e) => setSvgMode(e.target.value as 'editable' | 'raster')}
+                className="w-full h-8 rounded-md bg-[#20232a] border border-[#2e333d] px-2 text-xs text-[#e4e7ee]"
+              >
+                <option value="editable">Vetor Editável</option>
+                <option value="raster">Raster 300 DPI</option>
+              </select>
+            </div>
+            <div>
+              <span className="block text-[10px] font-mono uppercase text-[#8890a0] mb-1">PDF / AI DPI</span>
+              <select
+                value={importDpi}
+                onChange={(e) => setImportDpi(Number(e.target.value) as PrintDpi)}
+                className="w-full h-8 rounded-md bg-[#20232a] border border-[#2e333d] px-2 text-xs font-mono text-[#e4e7ee]"
+              >
+                <option value={300}>300 DPI (Gráfica)</option>
+                <option value={150}>150 DPI (Rápido)</option>
+              </select>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-[11px] text-[#b6bcc8] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={resizePageToImport}
+              onChange={(e) => setResizePageToImport(e.target.checked)}
+              className="accent-[#f0c419]"
+            />
+            Ajustar página para o tamanho real (mm) ao importar
+          </label>
+        </div>
+
+        {uploads.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <h4 className="text-xs font-semibold text-[#8890a0]">Processando</h4>
+            {uploads.map((u) => (
               <div
                 key={u.key}
                 className={cn(
-                  'rounded-lg border px-3 py-2.5 flex items-center gap-2.5',
-                  u.failed ? 'border-red-500/40 bg-red-500/10' : 'border-white/10 bg-white/[0.04]',
+                  'rounded-lg border px-3 py-2 flex items-center gap-2.5',
+                  u.failed ? 'border-red-500/40 bg-red-500/10' : 'border-[#2e333d] bg-[#20232a]',
                 )}
               >
                 {u.failed ? (
-                  <Film size={16} className="text-red-400 shrink-0" />
+                  <AlertCircle size={15} className="text-red-400 shrink-0" />
                 ) : (
-                  <Loader2 size={16} className="text-[#02C0CC] shrink-0 animate-spin" />
+                  <Loader2 size={15} className="text-[#f0c419] shrink-0 animate-spin" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    {u.kind === 'audio' ? <Music size={11} className="text-white/50 shrink-0" /> : null}
-                    <span className="text-xs truncate text-white/80">{u.name}</span>
-                    {u.failed ? <span className="text-[10px] font-semibold text-red-400 shrink-0">failed</span> : null}
-                  </div>
+                  <span className="text-xs truncate block text-[#e4e7ee]">{u.name}</span>
                   {!u.failed && (
-                    <div className="mt-1.5 h-1 rounded-full bg-white/10 overflow-hidden">
+                    <div className="mt-1 h-1 rounded-full bg-white/10 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#02C0CC] transition-all"
-                        style={{ width: `${Math.round(Math.max(0.04, u.ratio) * 100)}%` }}
+                        className="h-full rounded-full bg-[#f0c419] transition-all"
+                        style={{ width: `${Math.round(Math.max(0.08, u.ratio) * 100)}%` }}
                       />
                     </div>
                   )}
                 </div>
-                {!u.failed && <span className="text-[10px] text-white/40 shrink-0 tabular-nums">{Math.round(u.ratio * 100)}%</span>}
               </div>
             ))}
           </div>
         )}
 
         {items === null ? (
-          <div className="mt-6 flex flex-col items-center py-6 text-white/35">
-            <Loader2 size={22} className="animate-spin" />
-            <p className="text-xs mt-2.5">Loading your library…</p>
+          <div className="py-6 flex flex-col items-center text-[#8890a0]">
+            <Loader2 size={20} className="animate-spin text-[#f0c419]" />
+            <p className="text-xs mt-2">Carregando biblioteca…</p>
           </div>
         ) : items.length > 0 ? (
-          <>
-            <div className="flex items-center justify-between mt-6 mb-2">
-              <h4 className="text-xs font-semibold text-white/50">Your library</h4>
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="text-xs font-semibold text-[#8890a0]">Imagens do Estúdio</h4>
               {quota && (
-                <span className="text-[10px] text-white/40 tabular-nums">
-                  {formatBytes(quota.used)} of {formatBytes(quota.total)}
+                <span className="text-[10px] font-mono text-[#8890a0] tabular-nums">
+                  {formatBytes(quota.used)} / {formatBytes(quota.total)}
                 </span>
               )}
             </div>
             <div className="grid grid-cols-3 gap-2">
-              {items.map((item) => {
-                const isImage = item.mime.startsWith('image/')
-                const isAudio = item.mime.startsWith('audio/')
-                return (
-                  <div key={item.id} className="group relative">
-                    {renaming?.id === item.id ? (
-                      <input
-                        autoFocus
-                        value={renaming.value}
-                        onChange={(e) => setRenaming({ id: item.id, value: e.target.value })}
-                        onBlur={() => void commitRename()}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') void commitRename()
-                          if (e.key === 'Escape') setRenaming(null)
-                        }}
-                        className="w-full rounded-lg border border-[#02C0CC]/60 bg-[#0F1015] px-2 py-1.5 text-xs text-white outline-none"
-                        aria-label="Rename file"
-                      />
-                    ) : (
-                      <button
-                        onClick={() => void insertItem(item)}
-                        className={cn(
-                          'w-full rounded-lg overflow-hidden border transition-all aspect-square bg-[#0F1015]',
-                          hasImageSelected
-                            ? 'border-[#02C0CC]/60 hover:border-[#02C0CC]'
-                            : 'border-white/10 hover:border-[#7630D7]'
-                        )}
-                        title={item.name ?? undefined}
-                        aria-label={hasImageSelected ? `Replace selected image with ${item.name ?? 'file'}` : `Add ${item.name ?? 'file'} to canvas`}
-                      >
-                        {isImage ? (
-                          <img src={`/api/media/${item.id}`} alt={item.name ?? 'Uploaded'} className="w-full h-full object-cover" loading="lazy" />
-                        ) : (
-                          <span className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-white/45">
-                            {isAudio ? <Music size={20} strokeWidth={1.5} /> : <Film size={20} strokeWidth={1.5} />}
-                            <span className="text-[9px] px-1 text-center leading-tight break-all line-clamp-2">
-                              {(item.name ?? 'file').replace(/\.[^.]+$/, '')}
-                            </span>
-                          </span>
-                        )}
-                      </button>
-                    )}
-                    <div className="absolute top-1 right-1 hidden group-hover:flex flex-col gap-1">
-                      <button
-                        onClick={() => setRenaming({ id: item.id, value: item.name ?? '' })}
-                        className="h-6 w-6 rounded-lg bg-black/60 backdrop-blur text-white/90 items-center justify-center hover:bg-black/80 flex"
-                        title="Rename"
-                        aria-label={`Rename ${item.name ?? 'file'}`}
-                      >
-                        <Pencil size={11} />
-                      </button>
-                      <button
-                        onClick={() => void removeItem(item)}
-                        className="h-6 w-6 rounded-lg bg-black/60 backdrop-blur text-white/90 items-center justify-center hover:bg-red-600/80 flex"
-                        title="Remove from library"
-                        aria-label={`Remove ${item.name ?? 'file'} from library`}
-                      >
-                        <Trash2 size={11} />
-                      </button>
-                    </div>
-                    {isImage && (
-                      <button
-                        onClick={() => void setAsBackground(item)}
-                        className="absolute bottom-1 left-1 h-7 w-7 rounded-lg bg-black/60 backdrop-blur text-white/90 hidden group-hover:flex items-center justify-center hover:bg-black/80"
-                        title="Set image as background"
-                        aria-label="Set image as background"
-                      >
-                        <Wallpaper size={13} />
-                      </button>
-                    )}
+              {items.map((item) => (
+                <div key={item.id} className="group relative">
+                  {renaming?.id === item.id ? (
+                    <input
+                      autoFocus
+                      value={renaming.value}
+                      onChange={(e) => setRenaming({ id: item.id, value: e.target.value })}
+                      onBlur={() => void commitRename()}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void commitRename()
+                        if (e.key === 'Escape') setRenaming(null)
+                      }}
+                      className="w-full rounded-lg border border-[#f0c419] bg-[#14161a] px-2 py-1 text-xs text-[#e4e7ee] outline-none"
+                      aria-label="Renomear"
+                    />
+                  ) : (
+                    <button
+                      onClick={() => void insertItem(item)}
+                      className={cn(
+                        'w-full rounded-lg overflow-hidden border transition-all aspect-square bg-[#14161a]',
+                        hasImageSelected
+                          ? 'border-[#68a8e8]/60 hover:border-[#68a8e8]'
+                          : 'border-[#2e333d] hover:border-[#f0c419]',
+                      )}
+                      title={item.name ?? undefined}
+                    >
+                      <img src={`/api/media/${item.id}`} alt={item.name ?? 'Imagem'} className="w-full h-full object-cover" loading="lazy" />
+                    </button>
+                  )}
+                  <div className="absolute top-1 right-1 hidden group-hover:flex flex-col gap-1">
+                    <button
+                      onClick={() => setRenaming({ id: item.id, value: item.name ?? '' })}
+                      className="h-6 w-6 rounded bg-black/70 text-white flex items-center justify-center hover:bg-black"
+                      title="Renomear"
+                    >
+                      <Pencil size={11} />
+                    </button>
+                    <button
+                      onClick={() => void removeItem(item)}
+                      className="h-6 w-6 rounded bg-black/70 text-white flex items-center justify-center hover:bg-red-600"
+                      title="Remover"
+                    >
+                      <Trash2 size={11} />
+                    </button>
                   </div>
-                )
-              })}
+                  <button
+                    onClick={() => void setAsBackground(item)}
+                    className="absolute bottom-1 left-1 h-6 w-6 rounded bg-black/70 text-white hidden group-hover:flex items-center justify-center hover:bg-black"
+                    title="Definir como fundo"
+                  >
+                    <Wallpaper size={12} />
+                  </button>
+                </div>
+              ))}
             </div>
-            <p className="mt-3 text-[11px] text-white/35 leading-relaxed">
-              Files live in your account — insert them in any design. Removing a file never breaks designs using it.
-            </p>
-          </>
+          </div>
         ) : (
-          <div className="mt-6 flex flex-col items-center py-6 text-white/35">
-            <ImageIcon size={28} strokeWidth={1.4} />
-            <p className="text-xs mt-2.5 text-center leading-relaxed">No uploads yet.<br />Your files will appear here.</p>
+          <div className="py-6 flex flex-col items-center text-[#8890a0]">
+            <ImageIcon size={24} strokeWidth={1.4} />
+            <p className="text-xs mt-2 text-center">Nenhuma imagem salva na biblioteca ainda.</p>
           </div>
         )}
       </div>
-    </div>
+    </PanelShell>
   )
 }

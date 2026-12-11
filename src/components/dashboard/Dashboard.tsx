@@ -11,16 +11,11 @@ import {
   Trash2,
   RotateCcw,
   ChevronDown,
-  Presentation,
   Printer,
-  BadgeCheck,
-  Video,
   Square,
   FileImage,
   LayoutGrid,
-  LayoutTemplate,
   FolderOpen,
-  BookMarked,
   CircleHelp,
   AlertTriangle,
   Folder,
@@ -29,24 +24,22 @@ import {
   Check,
   SlidersHorizontal,
   Maximize,
-  Smartphone,
   Monitor,
-  FileSpreadsheet,
   Loader2,
   HardDriveDownload,
   Cloud,
+  Upload,
+  Tag,
+  Ruler,
 } from 'lucide-react'
-import { Instagram } from '@/components/icons/BrandIcons'
 import { useAppStore } from '@/store/app-store'
 import { useEditorStore } from '@/store/editor-store'
 import { Logo } from '@/components/logo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { DesignPreview } from '@/components/design-preview'
-import { TEMPLATES } from '@/lib/templates'
-import { createPage, TEMPLATE_CATEGORIES, type TemplateRecord } from '@/lib/types'
-import { PRESET_SIZES, PRESET_GROUPS, type SizePreset } from '@/lib/editor-utils'
-import { parseCsv, csvToFieldRows, fillTemplateFields } from '@/lib/templates/fields'
+import { createPage } from '@/lib/types'
+import { DEFAULT_PRINT_SPEC, artboardSizePx, type PrintDpi, type PrintSpec } from '@/lib/imposition/units'
+import { importAdvancedFile } from '@/lib/studio/file-import'
 import { fetchDriveStatus, type DriveFileListItem } from '@/lib/drive/browser-upload'
 import { cn } from '@/lib/utils'
 import {
@@ -132,84 +125,26 @@ function writeProjectsFirst(value: boolean) {
   for (const listener of projectsFirstListeners) listener()
 }
 
-const CATEGORY_ICONS: Record<string, typeof Presentation> = {
-  social: Instagram,
-  presentation: Presentation,
-  print: Printer,
-  document: FileImage,
-  logo: BadgeCheck,
-  thumbnail: Video,
+interface GraphicPreset {
+  id: string
+  name: string
+  widthMm: number
+  heightMm: number
+  bleedMm: number
+  dpi?: PrintDpi
+  hint: string
 }
 
-const PRESET_ICONS = [Instagram, Instagram, Presentation, Printer, BadgeCheck, Video, Square, FileImage]
-
-/** v0.26 performance: render children only once the placeholder scrolls
- *  near the viewport. The home page mounts ~370 template cards, each a
- *  full Konva stage — mounting them all at once was the 5–6 s "template
- *  grid takes forever" jank. One shared IntersectionObserver and a
- *  generous 600 px rootMargin so cards are ready BEFORE the user
- *  scrolls to them (no visible pop-in on normal scroll speeds).
- *  Falls back to eager rendering when IO is unavailable.
- *
- *  v0.31.4 (issue #124): the placeholder is the card's FINAL
- *  aspect-ratio box (the caller passes the template's ratio), not a
- *  180 px stub — the stub's height had nothing to do with the real
- *  card (a 1080×1920 story card is ~2× taller than it in a 6-col
- *  grid), so previews mounting during a scroll grew the template
- *  grid by ~1 000 px and moved the "Projects" scroll target below
- *  where the smooth scroll had already aimed. With the ratio-reserved
- *  placeholder (and the card's text rows living OUTSIDE the lazy
- *  boundary), a card's height is identical before and after mount. */
-function LazyCard({
-  children,
-  aspectRatio,
-  minHeight = 180,
-}: {
-  children: React.ReactNode
-  aspectRatio?: string
-  minHeight?: number
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  // lazy init in the state ctor — renders eagerly when IO is unavailable;
-  // otherwise starts hidden and flips visible from the observer callback
-  const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined')
-  useEffect(() => {
-    if (visible) return
-    const el = ref.current
-    if (!el) return
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setVisible(true)
-          io.disconnect()
-        }
-      },
-      { rootMargin: '600px 0px' },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [visible])
-  if (visible) return <>{children}</>
-  return (
-    <div
-      ref={ref}
-      aria-hidden="true"
-      // the exact classes of the real preview box (the template card
-      // above) so the reserved height matches to the pixel
-      className="rounded-xl border border-white/10 shadow-lg shadow-black/30 bg-[#0F1015]"
-      style={aspectRatio ? { aspectRatio } : { minHeight }}
-    />
-  )
-}
-
-// v0.17 (Wave 2): icon per preset group in the “More sizes” browser
-const GROUP_ICONS: Record<string, typeof Instagram> = {
-  social: Smartphone,
-  video: Video,
-  docs: Presentation,
-  print: Printer,
-  web: Monitor,
-}
+const PRINT_PRESETS: GraphicPreset[] = [
+  { id: 'card', name: 'Cartão 90×50', widthMm: 90, heightMm: 50, bleedMm: 3, hint: '90 × 50 mm' },
+  { id: 'a6', name: 'Panfleto A6', widthMm: 105, heightMm: 148, bleedMm: 3, hint: '105 × 148 mm' },
+  { id: 'a5', name: 'Folheto A5', widthMm: 148, heightMm: 210, bleedMm: 3, hint: '148 × 210 mm' },
+  { id: 'a4', name: 'Folder A4', widthMm: 210, heightMm: 297, bleedMm: 3, hint: '210 × 297 mm' },
+  { id: 'a3', name: 'Cartaz A3', widthMm: 297, heightMm: 420, bleedMm: 3, hint: '297 × 420 mm' },
+  { id: 'tag', name: 'Tag 50×90', widthMm: 50, heightMm: 90, bleedMm: 3, hint: '50 × 90 mm' },
+  { id: 'sticker', name: 'Adesivo 50×50', widthMm: 50, heightMm: 50, bleedMm: 2, hint: '50 × 50 mm' },
+  { id: 'banner', name: 'Banner 600×900', widthMm: 600, heightMm: 900, bleedMm: 5, dpi: 150, hint: '600 × 900 mm' },
+]
 
 function newBlankPages() {
   return [createPage()]
@@ -325,49 +260,15 @@ export function Dashboard() {
   }
 
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState<string>('all')
   const [customOpen, setCustomOpen] = useState(false)
-  const [customW, setCustomW] = useState('1080')
-  const [customH, setCustomH] = useState('1080')
+  const [customUnit, setCustomUnit] = useState<'mm' | 'px'>('mm')
+  const [customW, setCustomW] = useState('210')
+  const [customH, setCustomH] = useState('297')
+  const [customBleed, setCustomBleed] = useState('3')
+  const [customDpi, setCustomDpi] = useState<PrintDpi>(300)
   const [creating, setCreating] = useState(false)
-  // v0.17 (Wave 2): “More sizes” browser state
-  const [sizesOpen, setSizesOpen] = useState(false)
-  const [sizeQuery, setSizeQuery] = useState('')
-  // v0.17 (Wave 2): CSV bulk fill for smart templates
-  const [csvTarget, setCsvTarget] = useState<TemplateRecord | null>(null)
-  const [csvText, setCsvText] = useState('')
-  const [csvBusy, setCsvBusy] = useState(false)
-
-  const csvParsed = useMemo(() => {
-    if (!csvTarget?.fields?.length || !csvText.trim()) return null
-    try {
-      return csvToFieldRows(parseCsv(csvText), csvTarget.fields.map((f) => f.key))
-    } catch (err) {
-      return { rows: [], missing: [], error: err instanceof Error ? err.message : 'CSV parse failed' }
-    }
-  }, [csvTarget, csvText])
-
-  const generateCsvDesigns = async () => {
-    if (!csvTarget || !csvParsed?.rows.length) return
-    setCsvBusy(true)
-    try {
-      const res = await fetch(`/api/templates/${encodeURIComponent(csvTarget.slug)}/fill?persist=1`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rows: csvParsed.rows.slice(0, 100) }),
-      })
-      if (!res.ok) throw new Error('fill failed')
-      const body = (await res.json()) as { created?: { id: string }[] }
-      toast({ title: `Created ${body.created?.length ?? 0} design${(body.created?.length ?? 0) === 1 ? '' : 's'} from “${csvTarget.name}”` })
-      setCsvTarget(null)
-      setCsvText('')
-      await refresh()
-    } catch {
-      toast({ title: 'Bulk fill failed — try fewer rows', variant: 'destructive' })
-    } finally {
-      setCsvBusy(false)
-    }
-  }
+  const [importingFile, setImportingFile] = useState(false)
+  const importInputRef = useRef<HTMLInputElement>(null)
   const [renameTarget, setRenameTarget] = useState<{ id: string; name: string } | null>(null)
   const [renameValue, setRenameValue] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
@@ -422,22 +323,6 @@ export function Dashboard() {
     }
   }
 
-  const filteredTemplates = useMemo<TemplateRecord[]>(
-    () =>
-      TEMPLATES.map((t) => ({
-        id: t.slug,
-        slug: t.slug,
-        name: t.name,
-        category: t.category,
-        width: t.width,
-        height: t.height,
-        accent: t.accent,
-        pages: t.pages,
-        ...(t.fields ? { fields: t.fields } : {}),
-      })).filter((t) => category === 'all' || t.category === category),
-    [category]
-  )
-
   const filteredDesigns = useMemo(
     () =>
       (designs ?? [])
@@ -451,13 +336,11 @@ export function Dashboard() {
   )
 
   // ── actions ─────────────────────────────────────────────────
-  // v0.14 (D6): anything created from this dashboard is born inside the
-  // folder the user is currently viewing (null = the root)
   const startBlank = async (w: number, h: number, name?: string) => {
     setCreating(true)
     try {
       const record = await createDesign({
-        name: name ?? 'Untitled design',
+        name: name ?? 'Projeto Digital',
         width: w,
         height: h,
         pages: newBlankPages(),
@@ -465,37 +348,127 @@ export function Dashboard() {
       })
       openEditor(record)
       loadEditorDesign(record)
+      setPrintSpec({ ...DEFAULT_PRINT_SPEC, enabled: false })
+      useEditorStore.getState().setPanel('elements')
     } catch (error) {
-      apiErrorToast(error, 'Could not create design')
+      apiErrorToast(error, 'Não foi possível criar o projeto')
     } finally {
       setCreating(false)
     }
   }
 
-  const startFromTemplate = async (t: TemplateRecord) => {
+  const startPrintProject = async (preset: {
+    name: string
+    widthMm: number
+    heightMm: number
+    bleedMm?: number
+    dpi?: PrintDpi
+  }) => {
     setCreating(true)
     try {
-      // v0.17 (Wave 2): smart templates open with their EXAMPLE values —
-      // raw {{markers}} never reach the canvas from the dashboard (the
-      // editor panel offers the guided fill dialog, CSV does bulk).
-      const exampleValues = Object.fromEntries((t.fields ?? []).map((f) => [f.key, f.example]))
-      const pages = t.fields?.length ? fillTemplateFields(t.pages, exampleValues) : t.pages
+      const bleed = Math.max(0, Math.min(30, preset.bleedMm ?? 3))
+      const dpi: PrintDpi = preset.dpi === 150 ? 150 : 300
+      const safeMarginMm = Math.min(4, Math.max(2, Math.floor(Math.min(preset.widthMm, preset.heightMm) * 0.08)))
+      const spec: PrintSpec = {
+        ...DEFAULT_PRINT_SPEC,
+        enabled: true,
+        showPrintGuides: true,
+        trimWidthMm: preset.widthMm,
+        trimHeightMm: preset.heightMm,
+        bleedMm: bleed,
+        safeMarginMm,
+        dpi,
+      }
+      const { width, height } = artboardSizePx(spec)
       const record = await createDesign({
-        name: t.name,
-        width: t.width,
-        height: t.height,
-        pages,
-        source: `template:${t.slug}`,
+        name: preset.name,
+        width,
+        height,
+        pages: newBlankPages(),
         folderId: activeFolder,
       })
       openEditor(record)
       loadEditorDesign(record)
+      setPrintSpec(spec)
+      useEditorStore.getState().setPanel('print')
     } catch (error) {
-      // v0.8: “Could not open template” now explains itself (migration/host
-      // switch issues include the exact fix instead of a dead end).
-      apiErrorToast(error, 'Could not open template')
+      apiErrorToast(error, 'Não foi possível criar o projeto gráfico')
     } finally {
       setCreating(false)
+    }
+  }
+
+  const handleImportFile = async (file: File) => {
+    setImportingFile(true)
+    try {
+      if (/\.json$/i.test(file.name)) {
+        const parsed = JSON.parse(await file.text()) as {
+          name?: unknown
+          width?: unknown
+          height?: unknown
+          pages?: unknown
+          printSpec?: Partial<PrintSpec>
+        }
+        const pages = Array.isArray(parsed.pages) && parsed.pages.length
+          ? (parsed.pages as ReturnType<typeof newBlankPages>)
+          : newBlankPages()
+        const name =
+          typeof parsed.name === 'string' && parsed.name.trim()
+            ? parsed.name.trim()
+            : file.name.replace(/\.designprod\.json$|\.json$/i, '') || 'Projeto Importado'
+        const width = Number.isFinite(parsed.width) ? Number(parsed.width) : 1080
+        const height = Number.isFinite(parsed.height) ? Number(parsed.height) : 1080
+        const record = await createDesign({
+          name,
+          width,
+          height,
+          pages,
+          source: 'json-import',
+          folderId: activeFolder,
+        })
+        openEditor(record)
+        loadEditorDesign(record)
+        if (parsed.printSpec && typeof parsed.printSpec === 'object') {
+          setPrintSpec({ ...DEFAULT_PRINT_SPEC, ...parsed.printSpec })
+          useEditorStore.getState().setPanel(parsed.printSpec.enabled ? 'print' : 'elements')
+        } else {
+          setPrintSpec({ ...DEFAULT_PRINT_SPEC, enabled: false })
+        }
+        toast({ title: `“${name}” importado com sucesso` })
+        return
+      }
+
+      const result = await importAdvancedFile(file, { dpi: 300 })
+      const baseName = file.name.replace(/\.[^.]+$/, '') || 'Arquivo Importado'
+      const record = await createDesign({
+        name: baseName,
+        width: result.widthPx,
+        height: result.heightPx,
+        pages: result.pages,
+        source: `import:${result.format}`,
+        folderId: activeFolder,
+      })
+      openEditor(record)
+      loadEditorDesign(record)
+      if (result.detectedPrintSpec) {
+        setPrintSpec({ ...DEFAULT_PRINT_SPEC, ...result.detectedPrintSpec })
+        useEditorStore.getState().setPanel('print')
+      } else {
+        setPrintSpec({ ...DEFAULT_PRINT_SPEC, enabled: false })
+        useEditorStore.getState().setPanel('elements')
+      }
+      toast({
+        title: `Arquivo ${result.format.toUpperCase()} importado`,
+        description: result.warnings[0] ?? `${result.pages.length} página(s) carregada(s).`,
+      })
+    } catch (err) {
+      toast({
+        title: 'Erro ao importar arquivo',
+        description: err instanceof Error ? err.message : 'Formato não suportado ou arquivo inválido.',
+        variant: 'destructive',
+      })
+    } finally {
+      setImportingFile(false)
     }
   }
 
@@ -622,10 +595,8 @@ export function Dashboard() {
         </button>
         <div className="h-3" />
         {[
-          { label: 'Home', icon: LayoutGrid, active: true },
-          { label: 'Templates', icon: LayoutTemplate, target: 'templates' },
-          { label: 'Projects', icon: FolderOpen, target: 'recents' },
-          { label: 'Brand', icon: BookMarked, target: 'brand' },
+          { label: 'Início', icon: LayoutGrid, active: true },
+          { label: 'Projetos', icon: FolderOpen, target: 'recents' },
         ].map((item) => (
           <button
             key={item.label}
@@ -700,6 +671,27 @@ export function Dashboard() {
                 </span>
               )}
             </div>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".pdf,.ai,.svg,.psd,.eps,.png,.jpg,.jpeg,.webp,.tif,.tiff,.json,.designprod.json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) void handleImportFile(file)
+                e.target.value = ''
+              }}
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={importingFile}
+              className="rounded-lg px-3 gap-1.5 h-10 border-[#2e333d] bg-[#20232a] text-[#e4e7ee] hover:border-[#f0c419] hover:bg-[#282c35] hover:text-white"
+              onClick={() => importInputRef.current?.click()}
+            >
+              {importingFile ? <Loader2 size={15} className="animate-spin text-[#f0c419]" /> : <Upload size={15} className="text-[#f0c419]" />}
+              <span className="hidden sm:inline">Importar Arquivo</span>
+            </Button>
             {driveConfigured && (
               <Button
                 size="sm"
@@ -768,150 +760,49 @@ export function Dashboard() {
 
         {sectionOrder.map((section) => section === 'discovery' ? (
           <Fragment key={section}>
-            {/* ── Start a new design ── */}
+            {/* ── Novo Projeto Gráfico (em mm) ── */}
             <section className={projectsFirst ? 'pt-12' : 'pt-6'}>
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold">Start a new design</h2>
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <h2 className="text-xl font-bold flex items-center gap-2">
+                  <Printer size={18} className="text-[#f0c419]" />
+                  Novo Projeto Gráfico (em mm)
+                </h2>
+                <span className="text-xs font-mono text-[#8890a0]">300 DPI · Sangria + Imposição</span>
               </div>
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-3">
-                {PRESET_SIZES.map((preset, i) => {
-                  const Icon = PRESET_ICONS[i % PRESET_ICONS.length]
-                  return (
-                    <button
-                      key={preset.name}
-                      onClick={() => startBlank(preset.width, preset.height, preset.name)}
-                      disabled={creating}
-                      className="group flex flex-col items-center gap-2 rounded-xl border border-[#2e333d] bg-[#20232a] p-4 hover:border-[#f0c419]/60 hover:bg-[#282c35] transition-all disabled:opacity-50"
-                      aria-label={`Create ${preset.name}`}
-                    >
-                      <span className="h-10 w-10 rounded-lg bg-[#282c35] border border-[#3a404d] text-[#f0c419] flex items-center justify-center group-hover:scale-110 transition-transform">
-                        <Icon size={19} />
-                      </span>
-                      <span className="text-[13px] font-semibold text-center leading-tight">{preset.name}</span>
-                      <span className="text-[11px] text-white/40">{preset.hint}</span>
-                    </button>
-                  )
-                })}
+                {PRINT_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    onClick={() => void startPrintProject(preset)}
+                    disabled={creating}
+                    className="group flex flex-col items-center gap-2 rounded-xl border border-[#2e333d] bg-[#20232a] p-4 hover:border-[#f0c419]/60 hover:bg-[#282c35] transition-all disabled:opacity-50"
+                    aria-label={`Criar ${preset.name}`}
+                  >
+                    <span className="h-10 w-10 rounded-lg bg-[#282c35] border border-[#3a404d] text-[#f0c419] flex items-center justify-center group-hover:scale-110 transition-transform">
+                      {preset.id === 'tag' || preset.id === 'sticker' ? (
+                        <Tag size={18} />
+                      ) : preset.id === 'card' ? (
+                        <Square size={18} />
+                      ) : (
+                        <Printer size={18} />
+                      )}
+                    </span>
+                    <span className="text-[13px] font-semibold text-center leading-tight">{preset.name}</span>
+                    <span className="text-[11px] font-mono text-white/45">{preset.hint}</span>
+                  </button>
+                ))}
                 <button
-                  onClick={() => { setSizesOpen(true); setSizeQuery('') }}
+                  onClick={() => setCustomOpen(true)}
                   disabled={creating}
                   className="group flex flex-col items-center gap-2 rounded-xl border border-dashed border-[#3a404d] bg-transparent p-4 hover:border-[#f0c419]/60 hover:bg-[#20232a] transition-all disabled:opacity-50"
-                  aria-label="Browse all design sizes"
+                  aria-label="Tamanho personalizado"
                 >
                   <span className="h-10 w-10 rounded-lg bg-[#282c35] border border-[#3a404d] text-[#f0c419] flex items-center justify-center group-hover:scale-110 transition-transform">
                     <Maximize size={19} />
                   </span>
-                  <span className="text-[13px] font-semibold text-center leading-tight">More sizes</span>
-                  <span className="text-[11px] text-white/40">60+ presets</span>
+                  <span className="text-[13px] font-semibold text-center leading-tight">Personalizado</span>
+                  <span className="text-[11px] font-mono text-white/45">mm ou px</span>
                 </button>
-              </div>
-            </section>
-
-            {/* ── Templates ── */}
-            <section id="cv-templates" className="pt-12 scroll-mt-20">
-              <div className="flex items-center justify-between flex-wrap gap-3">
-                <h2 className="text-xl font-bold">Templates</h2>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    onClick={() => setCategory('all')}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium border transition-colors',
-                      category === 'all'
-                        ? 'bg-[#f0c419] text-[#16181d] border-transparent font-semibold'
-                        : 'bg-transparent border-[#2e333d] text-[#b6bcc8] hover:border-[#3a404d] hover:text-[#e4e7ee]'
-                    )}
-                  >
-                    <LayoutGrid size={14} /> All
-                  </button>
-                  {TEMPLATE_CATEGORIES.map((c) => {
-                    const Icon = CATEGORY_ICONS[c.id] ?? LayoutGrid
-                    return (
-                      <button
-                        key={c.id}
-                        onClick={() => setCategory(c.id)}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium border transition-colors',
-                          category === c.id
-                            ? 'bg-[#f0c419] text-[#16181d] border-transparent font-semibold'
-                            : 'bg-transparent border-[#2e333d] text-[#b6bcc8] hover:border-[#3a404d] hover:text-[#e4e7ee]'
-                        )}
-                      >
-                        <Icon size={14} /> {c.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-              <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-                {filteredTemplates.map((t) => (
-                  <button
-                    key={t.slug}
-                    onClick={() => startFromTemplate(t)}
-                    disabled={creating}
-                    className="group text-left w-full"
-                    aria-label={`Open template ${t.name}`}
-                  >
-                    {/* v0.31.4 (issue #124): only the Konva preview is
-                        deferred — the aspect box and the text rows below
-                        are the card's permanent layout, so mounting
-                        previews can never move the grid (and the Projects
-                        scroll target) */}
-                    <LazyCard aspectRatio={`${t.width} / ${t.height}`}>
-                      <div
-                        className="relative rounded-xl overflow-hidden border border-white/10 shadow-lg shadow-black/30 group-hover:shadow-xl group-hover:-translate-y-0.5 transition-all bg-[#0F1015]"
-                        style={{ aspectRatio: `${t.width} / ${t.height}` }}
-                      >
-                        <DesignPreview page={t.pages[0]} width={t.width} height={t.height} />
-                        <div className="absolute inset-0 bg-[#f0c419]/0 group-hover:bg-[#f0c419]/10 transition-colors" />
-                        <span className="absolute top-2 right-2 h-6 w-6 rounded-full bg-[#f0c419] text-[#16181d] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Plus size={14} />
-                        </span>
-                        {/* v0.17 (Wave 2): smart templates offer CSV bulk fill */}
-                        {t.fields?.length ? (
-                          <span
-                            role="button"
-                            tabIndex={0}
-                            onClick={(e) => { e.stopPropagation(); setCsvTarget(t); setCsvText('') }}
-                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); setCsvTarget(t); setCsvText('') } }}
-                            className="absolute top-2 left-2 h-7 px-2 rounded-full bg-[#02C0CC] text-[#083344] text-[10px] font-bold flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                            title="Bulk-fill with CSV"
-                          >
-                            <FileSpreadsheet size={12} /> CSV
-                          </span>
-                        ) : null}
-                      </div>
-                    </LazyCard>
-                    <div className="mt-2 text-sm font-medium truncate text-[#e4e7ee] group-hover:text-[#f0c419] transition-colors">{t.name}</div>
-                    <div className="text-xs text-white/40">{t.width} × {t.height}</div>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* ── Brand kit ── */}
-            <section id="cv-brand" className="pt-12 scroll-mt-20">
-              <h2 className="text-xl font-bold">Brand kit</h2>
-              <div className="mt-4 rounded-2xl border border-white/10 bg-[#16171D] p-5 flex flex-col sm:flex-row items-center gap-6">
-                <div className="flex gap-2">
-                  {(['#f0c419', '#68a8e8', '#52b788', '#181a1f', '#e5a93c'] as const).map((c) => (
-                    <span key={c} className="h-10 w-10 rounded-xl border border-white/15" style={{ background: c }} aria-label={`Brand color ${c}`} />
-                  ))}
-                </div>
-                <div className="flex-1 text-center sm:text-left">
-                  <div className="text-sm font-semibold">Set your brand colors &amp; fonts in the editor</div>
-                  <div className="text-xs text-white/40 mt-0.5">Open any design → Brand tab. Saved locally, applied anywhere.</div>
-                </div>
-                <Button
-                  variant="outline"
-                  className="rounded-xl border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white"
-                  onClick={() => {
-                    const first = filteredDesigns[0] ?? null
-                    if (first) void openDesign(first.id)
-                    else toast({ title: 'Open a design first, then click the Brand tab' })
-                  }}
-                >
-                  Open editor
-                </Button>
               </div>
             </section>
           </Fragment>
@@ -1256,29 +1147,23 @@ export function Dashboard() {
         <DialogContent className="rounded-[28px] sm:max-w-md bg-[#16181D] border-white/10 text-white">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CircleHelp size={18} className="text-[#02C0CC]" /> Help &amp; shortcuts
+              <CircleHelp size={18} className="text-[#68a8e8]" /> Ajuda e atalhos
             </DialogTitle>
-            <DialogDescription className="text-white/55">Everything you need to design faster.</DialogDescription>
+            <DialogDescription className="text-white/55">Atalhos e recursos de produção gráfica.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 max-h-[60vh] overflow-y-auto cv-scroll-dark">
             <div>
-              <div className="text-[12px] font-bold text-white/85 mb-2 uppercase tracking-wide">Editor shortcuts</div>
+              <div className="text-[12px] font-bold text-white/85 mb-2 uppercase tracking-wide">Atalhos do editor</div>
               <div className="space-y-1.5">
                 {[
-                  ['Ctrl+Z / Ctrl+Shift+Z', 'Undo / redo'],
-                  ['Ctrl+D', 'Duplicate'],
-                  ['Ctrl+G / Ctrl+Shift+G', 'Group / ungroup'],
-                  ['Ctrl+A', 'Select all'],
-                  ['Ctrl+L', 'Lock / unlock'],
-                  ['Ctrl+Alt+S', 'Save a version snapshot'],
-                  ['Shift+R', 'Show / hide rulers'],
-                  ['V', 'Select tool'],
-                  ['Delete', 'Delete selection'],
-                  ['Double-click text', 'Edit text inline'],
-                  ['Double-click layer', 'Rename a layer'],
-                  ['Space + drag', 'Pan the canvas'],
-                  ['Drag empty canvas', 'Marquee select'],
-                  ['Drag from ruler', 'Pull out a guide'],
+                  ['Ctrl+Z / Ctrl+Shift+Z', 'Desfazer / refazer'],
+                  ['Ctrl+D', 'Duplicar'],
+                  ['Ctrl+G / Ctrl+Shift+G', 'Agrupar / desagrupar'],
+                  ['Ctrl+U', 'Ligar / desligar guias inteligentes'],
+                  ['Alt + arrastar', 'Ignorar snap temporariamente'],
+                  ['Shift+R', 'Mostrar / ocultar réguas'],
+                  ['Espaço + arrastar', 'Mover prancheta (Pan)'],
+                  ['Arrastar da régua', 'Puxar guia manual'],
                 ].map(([k, v]) => (
                   <div key={k} className="flex items-center justify-between text-[12px]">
                     <span className="text-white/70">{v}</span>
@@ -1288,200 +1173,166 @@ export function Dashboard() {
               </div>
             </div>
             <div>
-              <div className="text-[12px] font-bold text-white/85 mb-2 uppercase tracking-wide">Where things live</div>
+              <div className="text-[12px] font-bold text-white/85 mb-2 uppercase tracking-wide">Fluxo de produção</div>
               <ul className="text-[12px] text-white/70 space-y-1.5 leading-relaxed">
-                <li>· <b className="text-white/90">Templates / Elements / Text</b> — left rail in the editor</li>
-                <li>· <b className="text-white/90">Brand</b> — colors, palettes, fonts &amp; logos (saved locally)</li>
-                <li>· <b className="text-white/90">Apps</b> — charts, QR codes, icons, palettes &amp; placeholder text</li>
-                <li>· <b className="text-white/90">Uploads</b> — drop images onto the canvas anytime</li>
-                <li>· <b className="text-white/90">Layers</b> — rename (double-click), reorder, lock &amp; hide</li>
-                <li>· <b className="text-white/90">File menu</b> — rulers, version history &amp; downloads</li>
-                <li>· <b className="text-white/90">Crop</b> — select an image → Crop button or right-click</li>
+                <li>· <b className="text-white/90">Imposição / Corte</b> — configure formato mm, sangria e folha</li>
+                <li>· <b className="text-white/90">Importar</b> — PDF, Illustrator (.ai), SVG vetorial, PSD e EPS</li>
+                <li>· <b className="text-white/90">Ferramentas</b> — posicionamento exato em mm e repetições</li>
+                <li>· <b className="text-white/90">Exportar</b> — PDF/X-1a CMYK, PDF/X-4 e marcas de corte</li>
               </ul>
             </div>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* ── Custom size dialog ── */}
+      {/* ── Custom size dialog (mm / px) ── */}
       <Dialog open={customOpen} onOpenChange={setCustomOpen}>
-        <DialogContent className="rounded-[28px] sm:max-w-sm bg-[#16181D] border-white/10 text-white">
+        <DialogContent className="rounded-[24px] sm:max-w-md bg-[#181a1f] border-[#2e333d] text-[#e4e7ee]">
           <DialogHeader>
-            <DialogTitle>Create a custom design</DialogTitle>
-            <DialogDescription className="text-white/55">Pick any pixel size — you can resize later.</DialogDescription>
+            <DialogTitle className="flex items-center gap-2">
+              <Ruler size={17} className="text-[#f0c419]" /> Novo Projeto Personalizado
+            </DialogTitle>
+            <DialogDescription className="text-white/55">Escolha medidas gráficas em milímetros (com sangria) ou pixels.</DialogDescription>
           </DialogHeader>
+
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#14161a] border border-[#2e333d]">
+            <button
+              type="button"
+              onClick={() => {
+                setCustomUnit('mm')
+                setCustomW('210')
+                setCustomH('297')
+              }}
+              className={cn(
+                'h-9 rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-colors',
+                customUnit === 'mm' ? 'bg-[#f0c419] text-[#14161a]' : 'text-white/65 hover:text-white',
+              )}
+            >
+              <Printer size={14} /> Impressão (mm)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCustomUnit('px')
+                setCustomW('1080')
+                setCustomH('1080')
+              }}
+              className={cn(
+                'h-9 rounded-lg text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-colors',
+                customUnit === 'px' ? 'bg-[#68a8e8] text-[#14161a]' : 'text-white/65 hover:text-white',
+              )}
+            >
+              <Monitor size={14} /> Digital (px)
+            </button>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-sm font-medium" htmlFor="custom-w">Width (px)</label>
-              <Input id="custom-w" type="number" min={40} max={8000} value={customW} onChange={(e) => setCustomW(e.target.value)} className="mt-1 bg-white/[0.06] border-white/10 text-white [color-scheme:dark]" />
+              <label className="text-xs font-mono text-white/60" htmlFor="custom-w">
+                Largura ({customUnit})
+              </label>
+              <Input
+                id="custom-w"
+                type="number"
+                min={customUnit === 'mm' ? 10 : 40}
+                max={customUnit === 'mm' ? 3000 : 8000}
+                value={customW}
+                onChange={(e) => setCustomW(e.target.value)}
+                className="mt-1 bg-[#20232a] border-[#2e333d] text-white font-mono [color-scheme:dark]"
+              />
             </div>
             <div>
-              <label className="text-sm font-medium" htmlFor="custom-h">Height (px)</label>
-              <Input id="custom-h" type="number" min={40} max={8000} value={customH} onChange={(e) => setCustomH(e.target.value)} className="mt-1 bg-white/[0.06] border-white/10 text-white [color-scheme:dark]" />
+              <label className="text-xs font-mono text-white/60" htmlFor="custom-h">
+                Altura ({customUnit})
+              </label>
+              <Input
+                id="custom-h"
+                type="number"
+                min={customUnit === 'mm' ? 10 : 40}
+                max={customUnit === 'mm' ? 3000 : 8000}
+                value={customH}
+                onChange={(e) => setCustomH(e.target.value)}
+                className="mt-1 bg-[#20232a] border-[#2e333d] text-white font-mono [color-scheme:dark]"
+              />
             </div>
           </div>
+
+          {customUnit === 'mm' && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-mono text-white/60" htmlFor="custom-bleed">
+                  Sangria (mm)
+                </label>
+                <Input
+                  id="custom-bleed"
+                  type="number"
+                  min={0}
+                  max={30}
+                  step="0.5"
+                  value={customBleed}
+                  onChange={(e) => setCustomBleed(e.target.value)}
+                  className="mt-1 bg-[#20232a] border-[#2e333d] text-white font-mono [color-scheme:dark]"
+                />
+              </div>
+              <div>
+                <span className="text-xs font-mono text-white/60 block">Resolução base</span>
+                <div className="grid grid-cols-2 gap-1.5 mt-1">
+                  {([150, 300] as const).map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setCustomDpi(d)}
+                      className={cn(
+                        'h-9 rounded-lg border text-xs font-mono font-semibold transition-colors',
+                        customDpi === d
+                          ? 'border-[#f0c419] bg-[#f0c419]/15 text-[#f0c419]'
+                          : 'border-[#2e333d] bg-[#20232a] text-white/65 hover:text-white',
+                      )}
+                    >
+                      {d} DPI
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           <DialogFooter>
-            <Button variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => setCustomOpen(false)}>Cancel</Button>
+            <Button variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => setCustomOpen(false)}>
+              Cancelar
+            </Button>
             <Button
               className="btn-cv"
               onClick={() => {
-                const w = parseInt(customW, 10)
-                const h = parseInt(customH, 10)
-                if (!Number.isFinite(w) || !Number.isFinite(h) || w < 40 || h < 40 || w > 8000 || h > 8000) {
-                  toast({ title: 'Size must be between 40 and 8000 px', variant: 'destructive' })
-                  return
+                const w = Number(customW)
+                const h = Number(customH)
+                if (customUnit === 'mm') {
+                  if (!Number.isFinite(w) || !Number.isFinite(h) || w < 10 || h < 10 || w > 3000 || h > 3000) {
+                    toast({ title: 'Dimensões em mm devem estar entre 10 e 3000', variant: 'destructive' })
+                    return
+                  }
+                  const bleed = Math.max(0, Math.min(30, Number(customBleed) || 0))
+                  setCustomOpen(false)
+                  void startPrintProject({
+                    name: `Projeto ${w}×${h}mm`,
+                    widthMm: w,
+                    heightMm: h,
+                    bleedMm: bleed,
+                    dpi: customDpi,
+                  })
+                } else {
+                  const wp = Math.round(w)
+                  const hp = Math.round(h)
+                  if (!Number.isFinite(wp) || !Number.isFinite(hp) || wp < 40 || hp < 40 || wp > 8000 || hp > 8000) {
+                    toast({ title: 'Dimensões em px devem estar entre 40 e 8000', variant: 'destructive' })
+                    return
+                  }
+                  setCustomOpen(false)
+                  void startBlank(wp, hp, `Digital ${wp}×${hp}px`)
                 }
-                setCustomOpen(false)
-                void startBlank(w, h)
               }}
             >
-              Create
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── v0.17 (Wave 2): full preset browser ── */}
-      <Dialog open={sizesOpen} onOpenChange={setSizesOpen}>
-        <DialogContent className="rounded-[28px] sm:max-w-2xl bg-[#16181D] border-white/10 text-white">
-          <DialogHeader>
-            <DialogTitle>All design sizes</DialogTitle>
-            <DialogDescription className="text-white/55">
-              {PRESET_GROUPS.reduce((n, g) => n + g.presets.length, 0)} presets across five categories — or{' '}
-              <button className="text-[#f0c419] underline" onClick={() => { setSizesOpen(false); setCustomOpen(true) }}>
-                create a custom size
-              </button>
-              .
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex items-center gap-2 h-10 rounded-xl bg-white/[0.06] border border-white/10 px-3">
-            <Search size={15} className="text-white/40 shrink-0" />
-            <input
-              value={sizeQuery}
-              onChange={(e) => setSizeQuery(e.target.value)}
-              className="bg-transparent outline-none text-sm text-white w-full placeholder:text-white/35"
-              placeholder="Search sizes — try “story”, “A4”, “logo”…"
-              aria-label="Search design sizes"
-            />
-          </div>
-          <div className="max-h-[52vh] overflow-y-auto cv-scroll pr-1 -mr-1">
-            {PRESET_GROUPS.map((group) => {
-              const q = sizeQuery.trim().toLowerCase()
-              const presets = q
-                ? group.presets.filter((p) => p.name.toLowerCase().includes(q) || p.hint.toLowerCase().includes(q))
-                : group.presets
-              if (!presets.length) return null
-              const Icon = GROUP_ICONS[group.id] ?? Square
-              return (
-                <div key={group.id} className="mb-4 last:mb-0">
-                  <h4 className="flex items-center gap-1.5 text-[11px] font-bold text-white/45 uppercase tracking-wide mb-2">
-                    <Icon size={12} /> {group.label}
-                  </h4>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {presets.map((p: SizePreset) => (
-                      <button
-                        key={group.id + p.name}
-                        onClick={() => {
-                          setSizesOpen(false)
-                          void startBlank(p.width, p.height, p.name)
-                        }}
-                        disabled={creating}
-                        className="flex flex-col items-start gap-0.5 rounded-xl border border-[#2e333d] bg-[#20232a] px-3 py-2.5 hover:border-[#f0c419]/60 hover:bg-[#282c35] transition-all text-left disabled:opacity-50"
-                        aria-label={`Create ${p.name} (${p.hint})`}
-                      >
-                        <span className="text-[12px] font-semibold text-white/90 truncate w-full">{p.name}</span>
-                        <span className="text-[10px] text-white/40">{p.hint}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )
-            })}
-            {sizeQuery.trim() && !PRESET_GROUPS.some((g) => g.presets.some((p) => p.name.toLowerCase().includes(sizeQuery.trim().toLowerCase()))) && (
-              <p className="text-center text-sm text-white/40 py-6">
-                No size matches “{sizeQuery}” —{' '}
-                <button className="text-[#f0c419] underline" onClick={() => { setSizesOpen(false); setCustomOpen(true) }}>
-                  create a custom size
-                </button>
-              </p>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── v0.17 (Wave 2): CSV bulk fill for smart templates ── */}
-      <Dialog open={!!csvTarget} onOpenChange={(open) => { if (!open) setCsvTarget(null) }}>
-        <DialogContent className="rounded-[28px] sm:max-w-md bg-[#16181D] border-white/10 text-white">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FileSpreadsheet size={16} className="text-[#02C0CC]" /> Bulk-fill “{csvTarget?.name}”
-            </DialogTitle>
-            <DialogDescription className="text-white/55">
-              Upload a CSV whose header row names the fields — one design is created per data row (up to 100).
-            </DialogDescription>
-          </DialogHeader>
-
-          {csvTarget?.fields?.length ? (
-            <>
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                <div className="text-[11px] font-bold text-white/45 uppercase tracking-wide mb-1.5">Expected columns</div>
-                <div className="flex gap-1.5 flex-wrap">
-                  {csvTarget.fields.map((f) => (
-                    <code key={f.key} className="text-[11px] px-2 py-0.5 rounded-md bg-[#02C0CC]/10 border border-[#02C0CC]/25 text-[#7DE9E1]">{f.key}</code>
-                  ))}
-                </div>
-                <button
-                  className="mt-2 text-[11px] text-[#f0c419] hover:underline"
-                  onClick={() => {
-                    const header = csvTarget.fields!.map((f) => f.key).join(',')
-                    const sample = csvTarget.fields!.map((f) => f.example.replace(/[,"\n]/g, ' ')).join(',')
-                    setCsvText(`${header}\n${sample}\n`)
-                  }}
-                >
-                  Insert a sample CSV
-                </button>
-              </div>
-
-              <input
-                type="file"
-                accept=".csv,text/csv"
-                className="block w-full text-sm text-white/70 file:mr-3 file:rounded-lg file:border-0 file:bg-[#f0c419] file:px-3 file:py-1.5 file:text-[#16181d] file:text-xs file:font-bold cursor-pointer"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0]
-                  if (file) setCsvText(await file.text())
-                  e.target.value = ''
-                }}
-                aria-label="Upload CSV file"
-              />
-              <textarea
-                value={csvText}
-                onChange={(e) => setCsvText(e.target.value)}
-                rows={5}
-                className="w-full rounded-xl bg-white/[0.06] border border-white/10 px-3 py-2 text-[12px] font-mono text-white outline-none focus:border-[#f0c419] placeholder:text-white/30"
-                placeholder={'…or paste CSV here\nname,date\nAda,2026-03-14'}
-                aria-label="CSV content"
-              />
-
-              {csvParsed && 'error' in csvParsed && csvParsed.error ? (
-                <p className="text-[12px] text-red-300">{csvParsed.error}</p>
-              ) : csvParsed ? (
-                <p className="text-[12px] text-white/60">
-                  {csvParsed.rows.length} row{csvParsed.rows.length === 1 ? '' : 's'} detected
-                  {csvParsed.missing.length > 0 && (
-                    <span className="text-amber-300"> · missing columns: {csvParsed.missing.join(', ')}</span>
-                  )}
-                </p>
-              ) : null}
-            </>
-          ) : null}
-
-          <DialogFooter>
-            <Button variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => setCsvTarget(null)}>
-              Cancel
-            </Button>
-            <Button className="btn-cv" disabled={!csvParsed?.rows.length || csvBusy} onClick={() => void generateCsvDesigns()}>
-              {csvBusy ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} />}
-              Generate {Math.min(csvParsed?.rows.length ?? 0, 100)} design{Math.min(csvParsed?.rows.length ?? 0, 100) === 1 ? '' : 's'}
+              Criar Projeto
             </Button>
           </DialogFooter>
         </DialogContent>
