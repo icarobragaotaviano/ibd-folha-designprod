@@ -4,7 +4,6 @@
 import dynamic from 'next/dynamic'
 import { useEffect } from 'react'
 import { useAppStore } from '@/store/app-store'
-import { Landing } from '@/components/landing/Landing'
 import { Dashboard } from '@/components/dashboard/Dashboard'
 import { ErrorBoundary, DevCrashHook, DevCrashProbe } from '@/components/ErrorBoundary'
 import { readDesignIdFromLocation, isDesignPath, replaceUrl } from '@/lib/design-url'
@@ -38,7 +37,7 @@ function DeepLinkHandler() {
             openEditor(design)
           } else if (isDesignPath()) {
             replaceUrl('/')
-            useAppStore.getState().goLanding()
+            useAppStore.getState().goDashboard()
           }
         })
         return
@@ -49,14 +48,13 @@ function DeepLinkHandler() {
           if (design && Array.isArray(design.pages)) {
             openEditor(design)
           } else if (isDesignPath()) {
-            // /design/<unknown-id> — an honest reset to the landing page
-            // instead of a dead URL that renders nothing.
+            // /design/<unknown-id> — reset cleanly to dashboard
             replaceUrl('/')
-            useAppStore.getState().goLanding()
+            useAppStore.getState().goDashboard()
           }
         })
         .catch(() => {
-          /* bad link — stay on landing */
+          /* bad link — stay on dashboard */
         })
     } catch {
       /* SSR guard */
@@ -66,18 +64,12 @@ function DeepLinkHandler() {
 }
 
 /**
- * The single-page Canvix shell — shared by / (landing + dashboard) and
- * /design/<id> (deep link). The view switch is client-side; the URL is
- * kept in sync by the app store (see src/store/app-store.ts).
+ * The single-page Folha DesignProd shell — starts directly in Dashboard and
+ * supports /design/<id> deep links.
  */
 export function AppShell() {
   const view = useAppStore((s) => s.view)
 
-  // v0.12.2 (H4): per-surface error boundaries — a render-time crash
-  // in the editor (or dashboard) shows the recovery UI instead of a
-  // white screen; “Back to dashboard” remounts the crashed surface.
-  // The dev-only crash probe lives inside the editor boundary (the
-  // e2e target); production builds compile it out entirely.
   if (view === 'editor') {
     return (
       <ErrorBoundary label="editor">
@@ -86,18 +78,13 @@ export function AppShell() {
       </ErrorBoundary>
     )
   }
-  if (view === 'dashboard') {
-    return (
-      <ErrorBoundary label="dashboard">
-        <Dashboard />
-      </ErrorBoundary>
-    )
-  }
   return (
     <>
       <DeepLinkHandler />
       <DevCrashHook />
-      <Landing />
+      <ErrorBoundary label="dashboard">
+        <Dashboard />
+      </ErrorBoundary>
     </>
   )
 }

@@ -3,7 +3,6 @@
 
 import { useState } from 'react'
 import { Home, MessageCircle, Play, Presentation, Share2, ChevronDown, Undo2, Redo2, Download, Cloud, Check, Loader2, Ruler, History, Languages, Wand2, Zap, MousePointer2, Brush, Eye, BookMarked } from 'lucide-react'
-import { Github } from '@/components/icons/BrandIcons'
 import { useAppStore } from '@/store/app-store'
 import { useEditorStore } from '@/store/editor-store'
 import { interactionMode } from '@/lib/editor-utils'
@@ -149,11 +148,6 @@ export function TopBar({ onSave, onShortcuts }: { onSave: () => Promise<void>; o
           <DropdownMenuSeparator className="bg-white/10" />
           <DropdownMenuItem className="gap-2" onClick={onShortcuts}>
             Keyboard shortcuts
-          </DropdownMenuItem>
-          <DropdownMenuItem className="gap-2" asChild>
-            <a href="https://github.com/icarobragaotaviano/ibd-folha-designprod" target="_blank" rel="noreferrer">
-              <Github size={15} /> GitHub repository
-            </a>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

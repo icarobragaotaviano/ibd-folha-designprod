@@ -17,19 +17,13 @@ interface AppStore {
 }
 
 export const useAppStore = create<AppStore>((set) => ({
-  view: 'landing',
+  view: 'dashboard',
   pendingDesign: null,
   // v0.11.4: the address bar follows the view — the editor lives at
   // /design/<id>, everything else resets to /. replaceState (not push)
   // because popstate is not routed in this SPA shell.
-  // v0.27.2: every view switch also resets the window scroll — the
-  // swap is client-side (no navigation), so without this the browser
-  // keeps the offset: a landing page scrolled to the FAQ opened the
-  // dashboard (or editor) mid-page. Instant, not smooth: the reset
-  // must land before React commits the shorter view, or the browser
-  // clamps a stale offset to the new page's max scroll.
   goLanding: () => {
-    set({ view: 'landing' })
+    set({ view: 'dashboard' })
     replaceUrl('/')
     window.scrollTo(0, 0)
   },

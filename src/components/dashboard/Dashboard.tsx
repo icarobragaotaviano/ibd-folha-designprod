@@ -17,40 +17,30 @@ import {
   Video,
   Square,
   FileImage,
-  Shield,
   LayoutGrid,
   LayoutTemplate,
   FolderOpen,
   BookMarked,
   CircleHelp,
-  Info,
-  Heart,
   AlertTriangle,
-  LogIn,
-  LogOut,
-  FolderInput,
   Folder,
   FolderPlus,
   FolderMinus,
   Check,
-  UserRound,
+  SlidersHorizontal,
   Maximize,
   Smartphone,
   Monitor,
   FileSpreadsheet,
   Loader2,
 } from 'lucide-react'
-import { Instagram, Github } from '@/components/icons/BrandIcons'
+import { Instagram } from '@/components/icons/BrandIcons'
 import { useAppStore } from '@/store/app-store'
 import { useEditorStore } from '@/store/editor-store'
 import { Logo } from '@/components/logo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DesignPreview } from '@/components/design-preview'
-import { McpCard } from '@/components/dashboard/McpCard'
-import { AuthDialog } from '@/components/auth/AuthDialog'
-import { ProfilePanel } from '@/components/dashboard/ProfilePanel'
-import { useAuth, adoptAllDesigns, adoptDesign } from '@/lib/auth/client'
 import { TEMPLATES } from '@/lib/templates'
 import { createPage, TEMPLATE_CATEGORIES, type TemplateRecord } from '@/lib/types'
 import { PRESET_SIZES, PRESET_GROUPS, type SizePreset } from '@/lib/editor-utils'
@@ -242,7 +232,6 @@ function apiErrorToast(error: unknown, fallbackTitle: string) {
 }
 
 export function Dashboard() {
-  const goLanding = useAppStore((s) => s.goLanding)
   const openEditor = useAppStore((s) => s.openEditor)
   const loadEditorDesign = useEditorStore((s) => s.loadDesign)
   // v0.14 (D6): folder organization — activeFolder null = "All designs"
@@ -252,19 +241,6 @@ export function Dashboard() {
   const { folders, refresh: refreshFolders } = useFolders()
   const isMobile = useIsMobile()
   const [helpOpen, setHelpOpen] = useState(false)
-
-  // v0.9: accounts — free forever, username + password
-  const { user, login, register, logout, refresh: refreshAuth } = useAuth()
-  const [authOpen, setAuthOpen] = useState(false)
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
-  // v0.23: the profile dialog — account card + BYOK AI providers
-  const [profileOpen, setProfileOpen] = useState(false)
-  const [adopting, setAdopting] = useState(false)
-  // v0.9.1: the BULK action only claims designs attributed to THIS browser
-  // (server enforces the same). Legacy (pre-accounts) designs are claimable
-  // one-by-one, or deliberately in bulk via the explicit legacy item below.
-  const mineCount = (designs ?? []).filter((d) => d.mine === true).length
-  const legacyCount = (designs ?? []).filter((d) => d.ownerId === null && d.claimable === true && d.mine !== true).length
 
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<string>('all')
@@ -584,33 +560,13 @@ export function Dashboard() {
           </button>
         ))}
         <div className="mt-auto flex flex-col items-center gap-2">
-          {user?.admin && (
-            <a
-              href="/admin"
-              className="w-9 h-9 rounded-full text-white/50 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors"
-              aria-label="Admin console"
-              title="Admin console"
-            >
-              <Shield size={18} />
-            </a>
-          )}
-          <a
-            href="https://github.com/icarobragaotaviano/ibd-folha-designprod"
-            target="_blank"
-            rel="noreferrer"
-            className="w-9 h-9 rounded-full text-white/50 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors"
-            aria-label="GitHub repository"
-            title="GitHub repository"
-          >
-            <Github size={18} />
-          </a>
           <button
-            onClick={goLanding}
-            className="h-9 w-9 rounded-lg bg-[#282c35] border border-[#3a404d] text-[#f0c419] text-[13px] font-bold flex items-center justify-center hover:border-[#f0c419]"
-            aria-label="About Folha DesignProd"
-            title="About Folha DesignProd"
+            onClick={() => setHelpOpen(true)}
+            className="w-9 h-9 rounded-lg text-white/50 hover:text-[#f0c419] hover:bg-white/10 flex items-center justify-center transition-colors"
+            aria-label="Ajuda e atalhos"
+            title="Ajuda e atalhos"
           >
-            F
+            <CircleHelp size={18} />
           </button>
         </div>
       </nav>
@@ -619,7 +575,7 @@ export function Dashboard() {
       {/* ── Header ── */}
       <header className="sticky top-0 z-40 border-b border-[#2e333d] bg-[#181a1f]/92 backdrop-blur-lg">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center gap-3">
-          <button onClick={goLanding} aria-label="Folha DesignProd home" className="shrink-0 md:hidden">
+          <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Folha DesignProd" className="shrink-0">
             <Logo size={26} />
           </button>
           <div className="relative flex-1 max-w-md">
@@ -627,7 +583,7 @@ export function Dashboard() {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search your designs"
+              placeholder="Buscar projetos"
               className="pl-10 h-10 rounded-lg bg-[#20232a] border-[#2e333d] text-[#e4e7ee] placeholder:text-[#8890a0] focus-visible:ring-[#f0c419]/50 focus-visible:border-[#f0c419]/60"
               aria-label="Search designs"
             />
@@ -635,130 +591,32 @@ export function Dashboard() {
           <div className="ml-auto flex items-center gap-2">
             <Button
               size="sm"
-              className="btn-cv rounded-full px-4 gap-1.5 h-10"
+              className="btn-cv rounded-lg px-4 gap-1.5 h-10"
               onClick={() => setCustomOpen(true)}
             >
-              <Plus size={16} /> <span className="hidden sm:inline">Custom size</span>
+              <Plus size={16} /> <span className="hidden sm:inline">Novo tamanho</span>
             </Button>
-            {/* ── account area (v0.9: real accounts, free forever) ── */}
+            {/* ── preferences menu (local mode) ── */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className="h-10 w-10 rounded-full bg-gradient-to-br from-[#02C0CC] to-[#7630D7] text-white text-[13px] font-extrabold flex items-center justify-center shrink-0 hover:brightness-110 transition-all"
-                  aria-label="Account menu"
-                  title={user ? `Signed in as ${user.username}` : 'Sign in — free forever'}
-                  // v0.26 perf: warm the profile dialog's two API calls the
-                  // moment the user shows intent (menu open) — the dialog
-                  // itself then renders from the prefetched data instead of
-                  // starting its requests on click (~2 network round-trips
-                  // saved on the reported "5–6 s to open profile")
-                  onPointerEnter={() => {
-                    if (!user) return
-                    void fetch('/api/profile/ai-providers', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => {})
-                    void fetch('/api/keys', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => {})
-                  }}
+                  className="h-10 w-10 rounded-lg bg-[#282c35] border border-[#3a404d] text-[#e4e7ee] hover:border-[#f0c419] hover:text-[#f0c419] flex items-center justify-center shrink-0 transition-colors"
+                  aria-label="Preferências"
+                  title="Preferências e ajuda"
                 >
-                  {user ? user.username.slice(0, 2).toUpperCase() : 'CV'}
+                  <SlidersHorizontal size={17} />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64 bg-[#16181D] border-white/10 text-white">
-                <div className="px-3 py-2.5 border-b border-white/[0.07]">
-                  {user ? (
-                    <>
-                      <div className="text-[13px] font-semibold text-[#00C4CC]">@{user.username}</div>
-                      <div className="text-[11px] text-white/45">Your designs are private to your account</div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="text-[13px] font-semibold">You are browsing anonymously</div>
-                      <div className="text-[11px] text-white/45">Free account — keep your designs yours</div>
-                    </>
-                  )}
+              <DropdownMenuContent align="end" className="w-60 bg-[#20232a] border-[#2e333d] text-[#e4e7ee]">
+                <div className="px-3 py-2.5 border-b border-[#2e333d]">
+                  <div className="text-[12px] font-semibold text-[#f0c419]">Armazenamento local ativo</div>
+                  <div className="text-[11px] text-[#8890a0]">Projetos salvos no navegador e exportáveis</div>
                 </div>
-                {user ? (
-                  <>
-                    {mineCount > 0 && (
-                      <DropdownMenuItem
-                        className="gap-2"
-                        disabled={adopting}
-                        onClick={async () => {
-                          setAdopting(true)
-                          try {
-                            const adopted = await adoptAllDesigns()
-                            await refresh()
-                            toast({ title: `${adopted} design${adopted === 1 ? '' : 's'} moved into your account` })
-                          } catch {
-                            toast({ title: 'Could not adopt designs', variant: 'destructive' })
-                          } finally {
-                            setAdopting(false)
-                          }
-                        }}
-                      >
-                        <FolderInput size={14} /> {adopting ? 'Adopting…' : `Save my designs to this account (${mineCount})`}
-                      </DropdownMenuItem>
-                    )}
-                    {legacyCount > 0 && (
-                      <DropdownMenuItem
-                        className="gap-2"
-                        disabled={adopting}
-                        onClick={async () => {
-                          const ok = window.confirm(
-                            `Adopt ${legacyCount} legacy design${legacyCount === 1 ? '' : 's'} created before accounts existed?\n\n` +
-                              'Only do this if this Folha DesignProd instance (or its shared designs) is yours — ' +
-                              'on a shared deployment, legacy designs may include other people\u2019s work.',
-                          )
-                          if (!ok) return
-                          setAdopting(true)
-                          try {
-                            const adopted = await adoptAllDesigns(true)
-                            await Promise.all([refreshAuth(), refresh()])
-                            toast({ title: `${adopted} design${adopted === 1 ? '' : 's'} moved into your account` })
-                          } catch {
-                            toast({ title: 'Could not adopt designs', variant: 'destructive' })
-                          } finally {
-                            setAdopting(false)
-                          }
-                        }}
-                      >
-                        <FolderInput size={14} /> Adopt legacy (pre-accounts) designs ({legacyCount})
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem className="gap-2" onClick={() => setProfileOpen(true)}>
-                      <UserRound size={14} /> Profile &amp; AI keys
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="gap-2" onClick={() => void logout().then(() => { void refreshAuth(); void refresh() })}>
-                      <LogOut size={14} /> Sign out
-                    </DropdownMenuItem>
-                  </>
-                ) : (
-                  <>
-                    <DropdownMenuItem className="gap-2" onClick={() => { setAuthMode('login'); setAuthOpen(true) }}>
-                      <LogIn size={14} /> Sign in
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="gap-2" onClick={() => { setAuthMode('register'); setAuthOpen(true) }}>
-                      <LogIn size={14} /> Create a free account
-                    </DropdownMenuItem>
-                  </>
-                )}
-                <div className="my-1 border-t border-white/[0.07]" />
                 <DropdownMenuCheckboxItem checked={projectsFirst} onCheckedChange={writeProjectsFirst}>
-                  Show projects first
+                  Mostrar projetos primeiro
                 </DropdownMenuCheckboxItem>
                 <DropdownMenuItem className="gap-2" onClick={() => setHelpOpen(true)}>
-                  <CircleHelp size={14} /> Help &amp; shortcuts
-                </DropdownMenuItem>
-                <DropdownMenuItem className="gap-2" onClick={goLanding}>
-                  <Info size={14} /> About Folha DesignProd
-                </DropdownMenuItem>
-                <DropdownMenuItem className="gap-2" asChild>
-                  <a href="https://github.com/icarobragaotaviano/ibd-folha-designprod" target="_blank" rel="noreferrer">
-                    <Github size={14} /> GitHub repository
-                  </a>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="gap-2" asChild>
-                  <a href="https://github.com/icarobragaotaviano/ibd-folha-designprod/stargazers" target="_blank" rel="noreferrer">
-                    <Heart size={14} /> Star the project
-                  </a>
+                  <CircleHelp size={14} /> Ajuda e atalhos
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -767,12 +625,12 @@ export function Dashboard() {
       </header>
 
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 pb-20">
-        {/* ── Hero — canva “What will you design today?” ── */}
+        {/* ── Hero ── */}
         <section className="pt-8 pb-2">
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-center">
-            What will you <span className="text-brand-gradient">design</span> today?
+            O que vamos <span className="text-brand-gradient">produzir</span> hoje?
           </h1>
-          <p className="mt-2 text-center text-sm text-white/50">Free, open-source, and yours forever.</p>
+          <p className="mt-2 text-center text-sm text-[#8890a0]">Crie em pixels ou milímetros, salve localmente e exporte pronto para produção.</p>
         </section>
 
         {sectionOrder.map((section) => section === 'discovery' ? (
@@ -923,9 +781,6 @@ export function Dashboard() {
                 </Button>
               </div>
             </section>
-
-            {/* ── AI agents (MCP) ── */}
-            <McpCard />
           </Fragment>
         ) : (
           <Fragment key={section}>
@@ -1091,21 +946,6 @@ export function Dashboard() {
                             <DropdownMenuItem onClick={() => openDesign(d.id)}>
                               <Pencil size={14} className="mr-2" /> Open
                             </DropdownMenuItem>
-                            {user && d.ownerId === null && d.claimable && (
-                              <DropdownMenuItem
-                                onClick={async () => {
-                                  const r = await adoptDesign(d.id)
-                                  if (r.ok) {
-                                    await refresh()
-                                    toast({ title: `“${d.name}” moved into your account` })
-                                  } else {
-                                    toast({ title: r.error ?? 'Could not save this design', variant: 'destructive' })
-                                  }
-                                }}
-                              >
-                                <FolderInput size={14} className="mr-2" /> Save to my account
-                              </DropdownMenuItem>
-                            )}
                             <DropdownMenuItem onClick={() => { setRenameTarget({ id: d.id, name: d.name }); setRenameValue(d.name) }}>
                               <Pencil size={14} className="mr-2" /> Rename
                             </DropdownMenuItem>
@@ -1262,16 +1102,8 @@ export function Dashboard() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-[#8890a0]">
           <div className="flex items-center gap-2.5">
             <Logo size={20} />
-            <span>© 2026 · MIT License</span>
+            <span className="font-mono text-xs">© 2026 IBD · Armazenamento local e exportação direta</span>
           </div>
-          <a
-            href="https://github.com/icarobragaotaviano/ibd-folha-designprod"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 hover:text-[#e4e7ee] transition-colors"
-          >
-            <Github size={14} /> {isMobile ? 'GitHub' : 'github.com/icarobragaotaviano/ibd-folha-designprod'}
-          </a>
         </div>
       </footer>
       </div>{/* end flex-1 column */}
@@ -1334,14 +1166,6 @@ export function Dashboard() {
                 <li>· <b className="text-white/90">Crop</b> — select an image → Crop button or right-click</li>
               </ul>
             </div>
-            <a
-              href="https://github.com/icarobragaotaviano/ibd-folha-designprod/discussions"
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-2 text-[12px] text-[#68a8e8] hover:underline"
-            >
-              <Github size={13} /> Still stuck? Ask in GitHub discussions
-            </a>
           </div>
         </DialogContent>
       </Dialog>
@@ -1589,25 +1413,6 @@ export function Dashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* ── v0.9: account sign-in / sign-up ── */}
-      <AuthDialog
-        open={authOpen}
-        onOpenChange={setAuthOpen}
-        initialMode={authMode}
-        onAuthed={() => {
-          // the session changed — re-read auth state AND the dashboard scope
-          // (v0.14 D6: folders were claimed into the account on login)
-          void refreshAuth()
-          void refresh()
-          void refreshFolders()
-        }}
-      />
-
-      {/* ── v0.23: profile — account card + BYOK AI providers ── */}
-      {user ? (
-        <ProfilePanel open={profileOpen} onOpenChange={setProfileOpen} user={user} />
-      ) : null}
     </div>
   )
 }

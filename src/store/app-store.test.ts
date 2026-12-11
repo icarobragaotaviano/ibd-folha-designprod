@@ -17,21 +17,21 @@ describe('app store view transitions', () => {
     vi.clearAllMocks()
     window.scrollTo = scrollTo as unknown as typeof window.scrollTo
     // reset the store between tests
-    useAppStore.setState({ view: 'landing', pendingDesign: null })
+    useAppStore.setState({ view: 'dashboard', pendingDesign: null })
     // history.replaceState on the same path is a no-op here
     vi.spyOn(history, 'replaceState').mockImplementation(() => {})
   })
 
-  it('goDashboard resets the window scroll', () => {
+  it('starts in dashboard and goDashboard resets the window scroll', () => {
     useAppStore.getState().goDashboard()
     expect(useAppStore.getState().view).toBe('dashboard')
     expect(scrollTo).toHaveBeenCalledWith(0, 0)
   })
 
-  it('goLanding resets the window scroll', () => {
-    useAppStore.setState({ view: 'dashboard' })
+  it('goLanding routes to dashboard and resets the window scroll', () => {
+    useAppStore.setState({ view: 'editor' })
     useAppStore.getState().goLanding()
-    expect(useAppStore.getState().view).toBe('landing')
+    expect(useAppStore.getState().view).toBe('dashboard')
     expect(scrollTo).toHaveBeenCalledWith(0, 0)
   })
 
