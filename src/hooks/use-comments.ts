@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useEditorStore } from '@/store/editor-store'
 import { getIdentity } from '@/lib/collab/identity'
+import { isLocalDesignId } from '@/lib/local-designs'
 import {
   useCommentsStore,
   writeLastReadAt,
@@ -25,7 +26,7 @@ export function useComments(): void {
   const refetchRef = useRef<() => void>(() => {})
 
   const refetch = useCallback(async () => {
-    if (!designId) return
+    if (!designId || isLocalDesignId(designId)) return
     try {
       const res = await fetch(`/api/designs/${encodeURIComponent(designId)}/comments`)
       if (!res.ok) return
@@ -51,7 +52,7 @@ export function useComments(): void {
 
   // initial load on design open
   useEffect(() => {
-    if (!designId) return
+    if (!designId || isLocalDesignId(designId)) return
     useCommentsStore.getState().setComments([], null)
     useCommentsStore.setState({ comments: [], loaded: false, openThreadId: null, unreadIds: new Set() })
     void refetch()

@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react'
 import { useEditorStore, setOpEmitter } from '@/store/editor-store'
 import { CollabSession } from '@/lib/collab/client'
 import { getIdentity } from '@/lib/collab/identity'
+import { isLocalDesignId } from '@/lib/local-designs'
 
 /**
  * Active session hub — CanvasStage cursor tracking needs to reach the
@@ -31,7 +32,7 @@ export function useCollab(): void {
   const sessionRef = useRef<CollabSession | null>(null)
 
   useEffect(() => {
-    if (!designId || typeof window === 'undefined') return
+    if (!designId || isLocalDesignId(designId) || typeof window === 'undefined') return
 
     const identity = getIdentity()
     const session = new CollabSession(designId, identity.id, identity.name, identity.color)

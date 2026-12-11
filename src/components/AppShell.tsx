@@ -8,14 +8,15 @@ import { Landing } from '@/components/landing/Landing'
 import { Dashboard } from '@/components/dashboard/Dashboard'
 import { ErrorBoundary, DevCrashHook, DevCrashProbe } from '@/components/ErrorBoundary'
 import { readDesignIdFromLocation, isDesignPath, replaceUrl } from '@/lib/design-url'
+import { getLocalDesign, isLocalDesignId } from '@/lib/local-designs'
 
 const Editor = dynamic(() => import('@/components/editor/Editor'), {
   ssr: false,
   loading: () => (
-    <div className="h-screen w-full flex items-center justify bg-[#E9EAF0]">
+    <div className="h-screen w-full flex items-center justify-center bg-[#14161a]">
       <div className="flex flex-col items-center gap-4">
-        <div className="h-10 w-10 rounded-full border-4 border-[#00C4CC] border-t-transparent animate-spin" />
-        <p className="text-sm text-muted-foreground font-medium">Loading editor…</p>
+        <div className="h-10 w-10 rounded-full border-4 border-[#f0c419] border-t-transparent animate-spin" />
+        <p className="text-sm text-[#8890a0] font-medium">Carregando estúdio…</p>
       </div>
     </div>
   ),
@@ -31,6 +32,17 @@ function DeepLinkHandler() {
       const designId = readDesignIdFromLocation()
       if (!designId) return
       const openEditor = useAppStore.getState().openEditor
+      if (isLocalDesignId(designId)) {
+        void getLocalDesign(designId).then((design) => {
+          if (design && Array.isArray(design.pages)) {
+            openEditor(design)
+          } else if (isDesignPath()) {
+            replaceUrl('/')
+            useAppStore.getState().goLanding()
+          }
+        })
+        return
+      }
       void fetch(`/api/designs/${encodeURIComponent(designId)}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((design) => {

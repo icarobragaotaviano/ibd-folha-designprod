@@ -3,6 +3,17 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DesignRecord, PageData } from '@/lib/types'
+import {
+  createLocalDesign,
+  deleteLocalDesign,
+  deleteLocalDesignForever,
+  getLocalDesign,
+  isDbUnavailable,
+  isLocalDesignId,
+  listLocalDesigns,
+  renameLocalDesign,
+  restoreLocalDesign,
+} from '@/lib/local-designs'
 
 export interface DesignMeta {
   id: string
@@ -53,10 +64,12 @@ async function readApiError(res: Response): Promise<{ message: string; code?: st
 export class ApiError extends Error {
   code?: string
   fix?: string
-  constructor(message: string, code?: string, fix?: string) {
+  status?: number
+  constructor(message: string, code?: string, fix?: string, status?: number) {
     super(message)
     this.code = code
     this.fix = fix
+    this.status = status
   }
 }
 
@@ -82,7 +95,7 @@ async function fetchDesignsPage(
   const res = await fetch(`/api/designs${qs ? `?${qs}` : ''}`, { cache: 'no-store' })
   if (!res.ok) {
     const err = await readApiError(res)
-    throw new ApiError(err.message, err.code, err.fix)
+    throw new ApiError(err.message, err.code, err.fix, res.status)
   }
   const body = (await res.json()) as Partial<DesignsPage>
   return { designs: body.designs ?? [], nextCursor: body.nextCursor ?? null }
@@ -105,13 +118,21 @@ export function useDesigns(folderId?: string | null) {
   const refresh = useCallback(async () => {
     try {
       const page = await fetchDesignsPage(null, folderId)
-      setDesigns(page.designs)
+      const localRows = !folderId ? await listLocalDesigns({ trash: false }) : []
+      setDesigns(localRows.length ? [...localRows, ...page.designs] : page.designs)
+      setDbIssue(null)
       setHasMore(page.nextCursor !== null)
       nextCursorRef.current = page.nextCursor
     } catch (err) {
       const e = err as ApiError
-      setDbIssue(e.code ?? e.message)
-      setDesigns([])
+      if (isDbUnavailable(e.status ?? 0, e.code)) {
+        const localRows = await listLocalDesigns({ trash: false })
+        setDesigns(localRows)
+        setDbIssue(null)
+      } else {
+        setDbIssue(e.code ?? e.message)
+        setDesigns([])
+      }
       setHasMore(false)
       nextCursorRef.current = null
     } finally {
@@ -224,30 +245,43 @@ export async function createDesign(opts: {
   /** v0.14 (D6): create directly inside one of the caller's folders. */
   folderId?: string | null
 }): Promise<DesignRecord> {
-  const res = await fetch('/api/designs', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      name: opts.name,
-      width: opts.width,
-      height: opts.height,
-      pages: opts.pages,
-      source: opts.source ?? 'blank',
-      folderId: opts.folderId ?? null,
-    }),
-  })
-  if (!res.ok) {
-    const err = await readApiError(res)
-    throw new ApiError(err.message, err.code, err.fix)
+  try {
+    const res = await fetch('/api/designs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: opts.name,
+        width: opts.width,
+        height: opts.height,
+        pages: opts.pages,
+        source: opts.source ?? 'blank',
+        folderId: opts.folderId ?? null,
+      }),
+    })
+    if (!res.ok) {
+      const err = await readApiError(res)
+      if (isDbUnavailable(res.status, err.code)) {
+        return await createLocalDesign(opts)
+      }
+      throw new ApiError(err.message, err.code, err.fix, res.status)
+    }
+    return toRecord(await res.json())
+  } catch (err) {
+    if (err instanceof ApiError) throw err
+    return await createLocalDesign(opts)
   }
-  return toRecord(await res.json())
 }
 
 export async function fetchDesign(id: string): Promise<DesignRecord> {
+  if (isLocalDesignId(id)) {
+    const local = await getLocalDesign(id)
+    if (!local) throw new ApiError('Design not found', 'NOT_FOUND', undefined, 404)
+    return local
+  }
   const res = await fetch(`/api/designs/${id}`, { cache: 'no-store' })
   if (!res.ok) {
     const err = await readApiError(res)
-    throw new ApiError(err.message, err.code, err.fix)
+    throw new ApiError(err.message, err.code, err.fix, res.status)
   }
   return toRecord(await res.json())
 }
@@ -268,6 +302,11 @@ export async function duplicateDesign(id: string, folderId?: string | null): Pro
 }
 
 export async function deleteDesign(id: string): Promise<void> {
+  if (isLocalDesignId(id)) {
+    await deleteLocalDesign(id)
+    void purgeOfflineState(id)
+    return
+  }
   const res = await fetch(`/api/designs/${id}`, { method: 'DELETE' }) // soft delete -> Trash
   if (!res.ok) throw new Error('Failed to delete design')
   // v0.10: drop any locally persisted offline state for this design
@@ -291,26 +330,45 @@ async function purgeOfflineState(id: string): Promise<void> {
 
 /** v0.4: trash list / restore / permanent delete */
 export async function listTrash(): Promise<DesignMeta[]> {
-  const res = await fetch('/api/designs?trash=1', { cache: 'no-store' })
-  if (!res.ok) throw new Error('Failed to list trash')
-  // v0.9.2: same paginated envelope as the main list — the trash dialog
-  // only needs the most recent page.
-  const body = (await res.json()) as Partial<DesignsPage>
-  return body.designs ?? []
+  try {
+    const res = await fetch('/api/designs?trash=1', { cache: 'no-store' })
+    if (!res.ok) {
+      if (isDbUnavailable(res.status)) return await listLocalDesigns({ trash: true })
+      throw new Error('Failed to list trash')
+    }
+    const body = (await res.json()) as Partial<DesignsPage>
+    const localTrash = await listLocalDesigns({ trash: true })
+    return [...localTrash, ...(body.designs ?? [])]
+  } catch {
+    return await listLocalDesigns({ trash: true })
+  }
 }
 
 export async function restoreDesign(id: string): Promise<void> {
+  if (isLocalDesignId(id)) {
+    await restoreLocalDesign(id)
+    return
+  }
   const res = await fetch(`/api/designs/${id}/restore`, { method: 'POST' })
   if (!res.ok) throw new Error('Failed to restore design')
 }
 
 export async function deleteDesignForever(id: string): Promise<void> {
+  if (isLocalDesignId(id)) {
+    await deleteLocalDesignForever(id)
+    void purgeOfflineState(id)
+    return
+  }
   const res = await fetch(`/api/designs/${id}?permanent=1`, { method: 'DELETE' })
   if (!res.ok) throw new Error('Failed to delete design permanently')
   void purgeOfflineState(id)
 }
 
 export async function renameDesign(id: string, name: string): Promise<void> {
+  if (isLocalDesignId(id)) {
+    await renameLocalDesign(id, name)
+    return
+  }
   const res = await fetch(`/api/designs/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },

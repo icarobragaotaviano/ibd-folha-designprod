@@ -41,6 +41,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { toast } from '@/hooks/use-toast'
 import type { ImageElement, PageData } from '@/lib/types'
 import { ensureDocumentFonts } from '@/lib/fonts/loader'
+import { isLocalDesignId, saveLocalDesign } from '@/lib/local-designs'
 
 const CanvasStage = dynamic(() => import('./canvas/CanvasStage'), { ssr: false })
 
@@ -187,6 +188,18 @@ export default function Editor() {
         let thumbnail: string | null = null
         if (withThumbnail) {
           thumbnail = (await canvasBridge.captureThumbnail?.()) ?? (await captureThumbnail().catch(() => null))
+        }
+        if (isLocalDesignId(state.designId)) {
+          const savedLocal = await saveLocalDesign(state.designId, {
+            name: state.designName,
+            pages: state.pages,
+            width: state.width,
+            height: state.height,
+            ...(thumbnail ? { thumbnail } : {}),
+          })
+          useEditorStore.getState().setBaseUpdatedAt(savedLocal.updatedAt)
+          useEditorStore.getState().markSaved(ackVersion)
+          return true
         }
         const res = await fetch(`/api/designs/${state.designId}`, {
           method: 'PUT',
