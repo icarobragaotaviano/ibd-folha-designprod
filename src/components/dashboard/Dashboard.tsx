@@ -33,6 +33,8 @@ import {
   Tag,
   Ruler,
   ShieldCheck,
+  Hash,
+  Wrench,
 } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { useEditorStore } from '@/store/editor-store'
@@ -614,6 +616,23 @@ export function Dashboard() {
             <span className="text-[9px] font-medium leading-none">{item.label}</span>
           </button>
         ))}
+        <div className="w-8 h-px bg-[#2e333d] my-1" />
+        {[
+          { label: 'Folha', href: '/folha', icon: Printer },
+          { label: 'Numera', href: '/numera-bloco', icon: Hash },
+          { label: 'Preflight', href: '/preflight', icon: ShieldCheck },
+          { label: 'DesignProd', href: '/designprod', icon: Wrench },
+        ].map((app) => (
+          <Link
+            key={app.href}
+            href={app.href}
+            className="w-14 py-2 rounded-2xl flex flex-col items-center gap-1 text-white/60 hover:text-[#f0c419] hover:bg-white/[0.06] transition-colors"
+            title={app.label}
+          >
+            <app.icon size={17} />
+            <span className="text-[9px] font-medium leading-none">{app.label}</span>
+          </Link>
+        ))}
         <div className="mt-auto flex flex-col items-center gap-2">
           <button
             onClick={() => setHelpOpen(true)}
@@ -684,11 +703,44 @@ export function Dashboard() {
                 e.target.value = ''
               }}
             />
+            <nav
+              className="hidden xl:flex items-center gap-1 rounded-lg bg-[#20232a] border border-[#2e333d] p-1"
+              aria-label="Módulos da Suíte IBD"
+            >
+              <Link
+                href="/folha"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded text-xs font-semibold text-[#e4e7ee] hover:text-[#f0c419] hover:bg-[#282c35] transition-colors"
+              >
+                <Printer size={13} className="text-[#f0c419]" />
+                Folha
+              </Link>
+              <Link
+                href="/numera-bloco"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded text-xs font-semibold text-[#e4e7ee] hover:text-[#f0c419] hover:bg-[#282c35] transition-colors"
+              >
+                <Hash size={13} className="text-[#f0c419]" />
+                Numera Bloco
+              </Link>
+              <Link
+                href="/preflight"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded text-xs font-semibold text-[#e4e7ee] hover:text-[#f0c419] hover:bg-[#282c35] transition-colors"
+              >
+                <ShieldCheck size={13} className="text-[#f0c419]" />
+                Preflight
+              </Link>
+              <Link
+                href="/designprod"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded text-xs font-semibold text-[#e4e7ee] hover:text-[#f0c419] hover:bg-[#282c35] transition-colors"
+              >
+                <Wrench size={13} className="text-[#f0c419]" />
+                DesignProd
+              </Link>
+            </nav>
             <Button
               size="sm"
               variant="outline"
               asChild
-              className="rounded-lg px-3 gap-1.5 h-10 border-[#2e333d] bg-[#20232a] text-[#e4e7ee] hover:border-[#f0c419] hover:bg-[#282c35] hover:text-white"
+              className="xl:hidden rounded-lg px-3 gap-1.5 h-10 border-[#2e333d] bg-[#20232a] text-[#e4e7ee] hover:border-[#f0c419] hover:bg-[#282c35] hover:text-white"
             >
               <Link href="/preflight">
                 <ShieldCheck size={15} className="text-[#f0c419]" />

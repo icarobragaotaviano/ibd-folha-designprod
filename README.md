@@ -29,14 +29,29 @@ Parte da suíte **IBD · Impressão & Produção Gráfica**. Combina um editor v
 - **Preflight de pré-impressão**: validação geométrica da folha + verificação de DPI efetivo das imagens no canvas
 - **Exportação de PDF Imposto vetorial**: folha montada em pontos reais (`mm → pt`) usando PDF Form XObjects (preservando texto vetorial e fontes embarcadas), marcas de corte, marcas de registro e rodapé técnico
 
+### 3. Monorepo & Suíte Unificada IBD
+Este repositório consolida os quatro projetos da suíte IBD em um único codebase:
+
+| Módulo / Pacote | Caminho | Rota no App | O que entrega |
+|---|---|---|---|
+| **Estúdio & Imposição Direta** | `src/` | `/` | Editor vetorial/raster em `mm`, sangria, imposição e PDF/X imposto |
+| **Preflight Categorizado v1.1** | `src/lib/preflight/` | `/preflight` | Diagnóstico somente leitura por categoria, destino e perfis ICC por substrato |
+| **IBD Folha v6** | `packages/folha/` | `/folha` | Estúdio completo de imposição comercial, editorial, CTP e grandes formatos |
+| **IBD Numera Bloco** | `packages/numera-bloco/` | `/numera-bloco` | Numeração de blocos, vias, colunas e posicionamento X/Y |
+| **IBD DesignProd** | `packages/designprod/` | `/designprod` | Vitrine web, 117+ scripts Adobe/Corel/Affinity/TraceDraw, actions e plugins UXP/CEP |
+
 ---
 
 ## 🚀 Desenvolvimento & Deploy na Vercel
 
 ```bash
 npm install
+npm run suite:sync
 npm run typecheck
 npm test
+npm run designprod:test
+npm run folha:test
+npm run numera:test
 npm run build
 npm run dev
 ```

@@ -42,7 +42,7 @@ const CSP_REPORT_ONLY = [
   "worker-src 'self' blob:",
   // embed cards (YouTube, Maps, …) frame out over TLS; enforcement
   // will tighten this to the embed allowlist
-  "frame-src https:",
+  "frame-src 'self' https:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

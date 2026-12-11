@@ -58,6 +58,9 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     // v0.9.3: cloudflare adapter build output
     ".open-next/**",
     "cloudflare-env.d.ts",
+    // monorepo packages & generated suite static assets
+    "packages/**",
+    "public/suite/**",
   ]
 }];
 

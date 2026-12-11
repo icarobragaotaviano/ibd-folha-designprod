@@ -45,6 +45,8 @@ function run(cmd) {
 
 const isWorkersBuildsCi = process.env.WORKERS_CI === '1'
 
+run('node scripts/sync-suite.mjs')
+
 if (isWorkersBuildsCi) {
   console.log('[build] Cloudflare Workers Builds detected (WORKERS_CI=1) → building the OpenNext worker (.open-next/)')
   // wrangler.jsonc exists, so the "no wrangler config" prompt cannot fire;

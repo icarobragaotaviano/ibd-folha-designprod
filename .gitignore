@@ -82,7 +82,7 @@ worklog.md
 download/
 examples/
 agent-ctx/
-tools/
+/tools/
 *.pid
 .env.local
 mini-services/
@@ -99,8 +99,13 @@ CanvixSetup.wixpdb
 # test artifacts
 /test-results/
 /playwright-report/
-core
+/core
 
 # design-agent acceptance/benchmark artifacts (kept in download/, not the repo)
 /scripts/designspec-agent/
 /scripts/designspec-browser-bundle.js
+
+# monorepo suite runtime & package build outputs
+/public/suite/
+/packages/designprod/site/publico/
+/packages/designprod/dist/
