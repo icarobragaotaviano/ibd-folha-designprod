@@ -1,0 +1,5 @@
+*.html linguist-detectable=true
+*.css linguist-detectable=true
+*.js linguist-detectable=true
+dist/** linguist-generated=true
+tests/** linguist-generated=true

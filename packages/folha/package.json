@@ -1,0 +1,9 @@
+{
+  "name": "ibd-folha",
+  "version": "6.1.0",
+  "private": true,
+  "description": "Folha v6 — Estúdio de imposição gráfica, sugestões automáticas de folhas por peça, editorial, CTP e grandes formatos",
+  "scripts": {
+    "test": "node tests/engine.test.cjs && node tests/phase1-audit.test.cjs"
+  }
+}
