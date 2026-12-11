@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Day-series helpers (v0.16 A1) — pure functions the admin
 // overview route uses to turn sparse SQL group-bys into gap-free

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ttf.test.ts — parser + subsetter against REAL Google-Fonts-
 // served TTFs (tests/fixtures/fonts, built by
 // scripts/r4_make_fixtures.py from the same legacy-UA css2 path

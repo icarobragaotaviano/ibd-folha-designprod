@@ -1,24 +1,14 @@
-# AGENTS.md — canvix
+# AGENTS.md — ibd-folha-designprod
 
-## Git identity (mandatory)
+## Regra permanente: atribuição MIT do Canvix
 
-All commits in this repository MUST be authored as:
+Este projeto usa código derivado do **Canvix** (https://github.com/mir-ashiq/canvix), licenciado sob MIT. Consulte `.agents/rules/canvix-mit-attribution.md` e garanta em toda tarefa:
 
-- **Name:** `Ashiq Hussain Mir`
-- **Email:** `imsrenpsycho@gmail.com`
-- **GitHub account:** `mir-ashiq`
-
-If a noreply address is ever required, the only correct form is
-`128612922+mir-ashiq@users.noreply.github.com` (user-id prefix + hyphen).
-A wrong noreply guess (`mirashiq@…`) once attributed commits to an
-unrelated account and added a phantom contributor (corrected 25 Nov 2026).
-
-Verify before committing:
-
-```bash
-git config user.name   # Ashiq Hussain Mir
-git config user.email  # imsrenpsycho@gmail.com
-```
+1. Manter `THIRD_PARTY_NOTICES.md` na raiz íntegro (Canvix, `https://github.com/mir-ashiq/canvix`, `Copyright (c) 2026 Ashiq Hussain Mir`, texto integral MIT). Nunca apagar, renomear ou esvaziar `THIRD_PARTY_NOTICES.md` nem `LICENSE`.
+2. Manter `// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md` no topo de todo arquivo derivado do Canvix.
+3. Manter no `README.md` a seção `## Créditos e licenças` com:
+   `Parte deste projeto é derivada do Canvix, licenciado sob MIT. Ver THIRD_PARTY_NOTICES.md.`
+4. Confirmar ao final de cada tarefa a integridade de `THIRD_PARTY_NOTICES.md`, dos cabeçalhos de atribuição e das licenças de terceiros.
 
 ## Gates (CI order — all green before push)
 

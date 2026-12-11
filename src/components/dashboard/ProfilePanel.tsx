@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 // ─────────────────────────────────────────────────────────────
@@ -504,7 +505,7 @@ export function ProfilePanel({ open, onOpenChange, user }: { open: boolean; onOp
             </Button>
           </div>
           <p className="text-[12px] text-white/50 leading-relaxed mb-3">
-            Script against Canvix over REST: send <span className="font-mono text-white/75">Authorization: Bearer &lt;key&gt;</span> to{' '}
+            Script against Folha DesignProd over REST: send <span className="font-mono text-white/75">Authorization: Bearer &lt;key&gt;</span> to{' '}
             <span className="font-mono text-white/75">/api/v1/designs</span>. Keys are shown once at creation and can be revoked any
             time — see docs/API.md for the full surface.
           </p>

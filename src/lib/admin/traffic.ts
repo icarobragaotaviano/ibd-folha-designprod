@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Traffic + activity recording (v0.16 A1) — the counters behind
 // the console's Traffic and DAU charts.

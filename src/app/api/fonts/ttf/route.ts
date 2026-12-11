@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // /api/fonts/ttf — resolve a Google Font family/weight/style to
 // a raw TrueType URL for the vector-PDF exporter (v0.15 R4).
 //

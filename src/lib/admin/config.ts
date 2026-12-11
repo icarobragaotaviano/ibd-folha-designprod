@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Instance configuration (v0.16 A1, extended in v0.16.2 A2,
 // v0.16.5 A5) — the store behind /admin's AI + settings pages.

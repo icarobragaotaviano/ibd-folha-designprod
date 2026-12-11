@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // claim-media — anonymous uploads follow the account (v0.14, D1).
 //

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // @vitest-environment jsdom
 // Unit tests for the app store's view transitions — v0.27.2: every
 // view switch resets the window scroll. The swap is client-side

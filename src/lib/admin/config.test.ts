@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the instance config module (v0.16 A1): validators,
 // masking, defaults merge and the cached read path against a mocked db.
 

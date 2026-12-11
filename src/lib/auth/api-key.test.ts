@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // v0.24 (Wave 6): scoped API keys — lib invariants.
 //

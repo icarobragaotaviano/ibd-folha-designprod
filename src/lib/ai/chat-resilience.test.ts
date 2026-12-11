@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * v0.32.7 · PROVIDER RESILIENCE — retry, circuit breaker, fallback.
  * The 26 Nov 2026 production incident as tests: 502 → fetch failed →

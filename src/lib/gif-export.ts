@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // GIF export (v0.15 R5) — social-loop animated GIFs from any page
 // range, entirely in the browser, ZERO new dependencies.

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // collection-v08/docs — 9 new premium document templates:
 // resumes, cover letters, proposals, invoices, newsletters,

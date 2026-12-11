@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // collection-v08/decks — 8 new premium presentation templates
 // (1920×1080, multi-page systems with consistent headers/footers).

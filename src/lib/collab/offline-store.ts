@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * offline-store — durable local state for offline editing (v0.10).
  *

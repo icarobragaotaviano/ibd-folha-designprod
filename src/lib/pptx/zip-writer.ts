@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // zip-writer — a minimal OPC/ZIP writer for the PPTX export
 // (Wave 5). The house rule is zero new runtime dependencies, so

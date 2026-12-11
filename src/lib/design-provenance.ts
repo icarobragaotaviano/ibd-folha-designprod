@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Design provenance (v0.32 — Unified Canvix AI; hardened v0.32.1).
 //

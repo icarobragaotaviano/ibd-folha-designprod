@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // GIF LZW compressor (v0.15 R5) — the GIF89a variant: variable
 // code width starting at minCodeSize+1, a hard 4096-entry table

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Wave 4 — lib/design-plan.ts unit tests.
 // The review-gate transforms: hostile-input coercion + plan→pages.
 import { describe, expect, it } from 'vitest'

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import type { TextAlign, TextElement, TextSpan } from './types'
 import { approxTextWidth } from './text-width'
 

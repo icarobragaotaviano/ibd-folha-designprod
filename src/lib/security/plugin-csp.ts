@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Per-manifest CSP for the plugin serve route — the DRAFT the
 // v0.13 runtime core (roadmap P1, research/PLUGIN-SYSTEM.md §4

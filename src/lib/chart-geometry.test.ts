@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { describe, it, expect } from 'vitest'
 import {
   chartPrimitives,

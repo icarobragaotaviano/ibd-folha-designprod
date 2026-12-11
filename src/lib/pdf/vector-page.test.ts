@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { PageData } from '@/lib/types'

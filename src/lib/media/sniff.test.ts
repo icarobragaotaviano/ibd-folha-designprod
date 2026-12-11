@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the media type-truth layer (v0.31, CWE-79 fix).
 // Real magic bytes for every claim: the sniffers must recognize each
 // allowed raster image and each audio/video container exactly, and

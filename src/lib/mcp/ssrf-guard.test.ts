@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the MCP SSRF guard — the regression suite for the
 // redirect-bypass vulnerability fixed in v0.6.1.
 //

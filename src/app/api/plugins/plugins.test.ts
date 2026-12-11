@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // Route tests for the v0.13 plugin API (mocked db + session +

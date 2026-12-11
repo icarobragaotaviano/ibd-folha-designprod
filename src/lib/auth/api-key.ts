@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // v0.24 (Wave 6 core): scoped API keys — the user-facing REST rail.
 //
 // The MCP endpoint already proves the model (one bearer token → one

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // GIF export pre-flight (v0.15 R5) — the pure planning helpers the
 // export dialog needs at RENDER time, split from the heavy encoder

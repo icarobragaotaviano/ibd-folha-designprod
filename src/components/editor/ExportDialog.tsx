@@ -1,7 +1,8 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Download, Loader2, FileImage, FileType2, FileCode2, Film, ImagePlay, Presentation } from 'lucide-react'
+import { Download, Loader2, FileImage, FileType2, FileCode2, Film, ImagePlay, Presentation, Printer } from 'lucide-react'
 import { useEditorStore } from '@/store/editor-store'
 import { captureStage, canvasBridge } from './canvas/canvas-bridge'
 import { exportDesignToSVGs, downloadSVG } from '@/lib/svg-export'
@@ -43,7 +44,7 @@ import {
 import { cn } from '@/lib/utils'
 
 function sanitizeFilename(name: string): string {
-  return (name || 'canvix-design').trim().toLowerCase().replace(/[^a-z0-9-_ ]/g, '').replace(/\s+/g, '-') || 'canvix-design'
+  return (name || 'folha-designprod').trim().toLowerCase().replace(/[^a-z0-9-_ ]/g, '').replace(/\s+/g, '-') || 'folha-designprod'
 }
 
 function triggerDownload(url: string, filename: string) {
@@ -66,6 +67,7 @@ const FORMATS = [
   { id: 'jpg', label: 'JPG', hint: 'Smaller file', icon: FileImage },
   { id: 'webp', label: 'WebP', hint: 'Modern · smallest file', icon: FileImage },
   { id: 'pdf', label: 'PDF', hint: 'Vector text · all pages', icon: FileType2 },
+  { id: 'pdf-imposed', label: 'PDF Imposto', hint: 'Folha montada · corte/registro', icon: Printer },
   { id: 'pptx', label: 'PPTX', hint: 'PowerPoint · editable slides', icon: Presentation },
   { id: 'svg', label: 'SVG', hint: 'Vector · editable', icon: FileCode2 },
   { id: 'mp4', label: 'Video', hint: 'MP4 / WebM · animated', icon: Film },
@@ -171,7 +173,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const estHeight = canvasBridge.pageHeight * scale
   // issue #145: the format's option set — one table drives both the
   // UI below and the run() capture path (no scattered format checks)
-  const supports = formatSupports(format)
+  const supports = formatSupports(format === 'pdf-imposed' ? 'pdf' : format)
 
   // GIF pre-flight: which pages, how long, how many frames — computed
   // BEFORE the export so the dialog can refuse the impossible ones
@@ -330,6 +332,36 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         onOpenChange(false)
         return
       }
+      if (format === 'pdf-imposed') {
+        const pagesToExport = allPages ? pages : [pages[currentPage]]
+        await primePluginRenders(collectPluginElements(pagesToExport), 'export')
+        const { inlineMediaImages } = await import('@/lib/svg-export')
+        const inlined = await inlineMediaImages(pagesToExport)
+        const { computePrintImposition } = await import('@/lib/imposition')
+        const { exportImposedPdf, downloadImposedPdf } = await import('@/lib/imposition/imposed-pdf')
+        const spec = useEditorStore.getState().printSpec
+        const imposition = computePrintImposition(spec)
+        const result = await exportImposedPdf({
+          designWidth: canvasBridge.pageWidth || 1080,
+          designHeight: canvasBridge.pageHeight || 1080,
+          pages: inlined,
+          spec,
+          imposition,
+          pixelScale: scale,
+          title: name,
+          onProgress: (ratio, label) => {
+            setProgress(Math.round(ratio * 100))
+            setProgressLabel(label)
+          },
+        })
+        downloadImposedPdf(result, `${base}-imposto-${result.itemsPerSheet}up.pdf`)
+        toast({
+          title: `PDF Imposto baixado (${result.itemsPerSheet} up · ${result.sheets} folha${result.sheets > 1 ? 's' : ''})`,
+          description: `Folha ${spec.sw}×${spec.sh} mm com marcas de corte e texto vetorial.`,
+        })
+        onOpenChange(false)
+        return
+      }
       const mimeType =
         format === 'png' ? 'image/png' : format === 'jpg' ? 'image/jpeg' : 'image/webp'
       // issue #145: encoder quality from the preset (High = today's
@@ -383,7 +415,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       <DialogContent className="max-h-[calc(100vh-4rem)] overflow-y-auto rounded-[28px] sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileImage size={18} className="text-[#7D2AE8]" /> Download your design
+            <FileImage size={18} className="text-[#f0c419]" /> Download your design
           </DialogTitle>
           <DialogDescription>No watermarks. Files are generated locally in your browser.</DialogDescription>
         </DialogHeader>
@@ -400,11 +432,11 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                     onClick={() => setFormat(f.id)}
                     className={cn(
                       'rounded-xl border-2 p-3 text-left transition-all',
-                      format === f.id ? 'border-[#00C4CC] bg-[#F0FBFC]' : 'border-black/10 hover:border-black/25'
+                      format === f.id ? 'border-[#f0c419] bg-[#f0c419]/10' : 'border-white/10 hover:border-white/25'
                     )}
                   >
                     <div className="font-bold text-sm flex items-center gap-1.5">
-                      <Ico size={13} className="text-[#7D2AE8]" /> {f.label}
+                      <Ico size={13} className="text-[#f0c419]" /> {f.label}
                     </div>
                     <div className="text-[11px] text-muted-foreground mt-0.5">{f.hint}</div>
                   </button>
@@ -423,6 +455,10 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               <p className="text-[11px] text-muted-foreground py-3">
                 Vector text with embedded fonts — selectable & searchable, print-ready.
                 The detail level sets the resolution of photos, stickers and other raster content.
+              </p>
+            ) : format === 'pdf-imposed' ? (
+              <p className="text-[11px] text-muted-foreground py-3">
+                Folha montada (IBD Folha) com texto vetorial, marcas de corte, marcas de registro e rodapé técnico. Configure peça e folha no painel <strong>Imposição</strong>.
               </p>
             ) : format === 'pptx' ? (
               <p className="text-[11px] text-muted-foreground py-3">
@@ -540,7 +576,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                       {engine.reason.includes('page audio') ? (
                         <> — renders the page audio</>
                       ) : videoFormat.extension === 'webm' ? (
-                        <> — this browser can’t encode MP4, so Canvix produces WebM (plays everywhere)</>
+                        <> — this browser can’t encode MP4, so Folha DesignProd produces WebM (plays everywhere)</>
                       ) : null}
                       {' '}· rendered locally (no upload)
                     </>

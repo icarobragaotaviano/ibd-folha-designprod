@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // src/instrumentation.ts (v0.12.5, roadmap H7; v0.18 Wave 3 register)
 // — Next's server lifecycle hooks, used for exactly two things:
 //

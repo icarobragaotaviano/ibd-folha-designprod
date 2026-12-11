@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Plugin permissions — the middle leg of the trust chain
 // (research/PLUGIN-SYSTEM.md §4.6):

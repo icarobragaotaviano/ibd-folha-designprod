@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the Gemini OpenAI-compat dialect (v0.31.1) — the
 // makeClient-level translation added for issue #88, rough edge #2.
 //

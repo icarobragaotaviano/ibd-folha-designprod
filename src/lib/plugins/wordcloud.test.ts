@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Word Cloud layout library tests (P5). The library is the ACTUAL
 // file the shipped plugin loads (public/plugins/wordcloud/

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Wave 4 — lib/inpaint.ts unit tests.
 // Pyramid-diffusion reconstruction: constants, gradients, isolation.
 import { describe, expect, it } from 'vitest'

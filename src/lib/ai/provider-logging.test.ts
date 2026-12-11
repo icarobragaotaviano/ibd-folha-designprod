@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for v0.16.3 (A3): provider error normalization + full-outcome
 // request logging in withProvider. The AIUsage row is what /admin/logs
 // reads, so these invariants ARE the Logs view's contract:

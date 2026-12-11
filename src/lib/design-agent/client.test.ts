@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the design-agent client (v0.31) — the panel's typed
 // seam to POST /api/ai/design-agent. Verifies response parsing for
 // every status the route emits (200 / 422 / 499 / 429 / 503) plus the

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for GET /api/templates CDN caching (v0.9.2) — the ~0.7 MB
 // public payload must be edge-cacheable so it stops counting against
 // Fluid CPU + Fast Origin Transfer on every request.

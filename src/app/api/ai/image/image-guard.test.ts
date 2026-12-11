@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the v0.9.2 AI-route abuse guard (strict same-origin)
 // and rate-limit tightening — see src/lib/ai/provider.ts.
 //

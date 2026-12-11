@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the v0.14 (D1) uploads-library routes.
 //
 // Invariants under test:

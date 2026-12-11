@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { afterEach, describe, expect, it } from 'vitest'
 import { rateLimit } from './provider'
 

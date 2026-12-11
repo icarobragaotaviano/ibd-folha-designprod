@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Route-level proof that the H5 rate limits are actually wired:
 // POST /api/designs must 429 (with Retry-After) once the
 // designs:create budget is spent, and must not consume any other

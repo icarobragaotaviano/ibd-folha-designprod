@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // design-engine/typography.ts — pairing selection + modular scale.
 import { describe, expect, it } from 'vitest'
 import { assignTypeScale, PAIRINGS, selectPairing } from './typography'

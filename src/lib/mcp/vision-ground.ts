@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Canvix MCP canvas-screenshot vision grounding (Wave 4 — AI Power-Up).
 //

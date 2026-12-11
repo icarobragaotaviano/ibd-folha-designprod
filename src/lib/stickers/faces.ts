@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import type { StickerPack } from './index'
 
 // Glossy vector faces — the house style: base circle at (60,64) r46,

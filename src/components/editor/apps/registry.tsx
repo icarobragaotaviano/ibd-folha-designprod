@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { BarChart3, QrCode, Smile, Shapes, Palette, Type, ImageIcon, Bot } from 'lucide-react'
@@ -44,8 +45,8 @@ export const CANVIX_APPS: CanvixApp[] = [
   // itself and runs the whole pipeline autonomously — map the
   // canvas (occupancy), plan the geometry into the free space,
   // build, check and fix overlap, verify against the brief, stop.
-  { id: 'ai', name: 'Canvix AI', desc: 'One agent — describe what you want; it maps, plans, builds, checks and verifies by itself', icon: Bot, color: '#7630D7', content: AssistantApp },
-  { id: 'charts', name: 'Charts', desc: 'Bar, line & donut charts as editable shapes', icon: BarChart3, color: '#7630D7', content: ChartsApp },
+  { id: 'ai', name: 'DesignProd AI', desc: 'One agent — describe what you want; it maps, plans, builds, checks and verifies by itself', icon: Bot, color: '#f0c419', content: AssistantApp },
+  { id: 'charts', name: 'Charts', desc: 'Bar, line & donut charts as editable shapes', icon: BarChart3, color: '#68a8e8', content: ChartsApp },
   { id: 'qr', name: 'QR generator', desc: 'Turn any link or text into a QR code', icon: QrCode, color: '#3B82F6', content: QRApp },
   { id: 'icons', name: 'Icons', desc: '562 offline icons + the Iconify universe online', icon: Shapes, color: '#02C0CC', content: IconsApp },
   { id: 'illustrations', name: 'Illustrations', desc: 'Original flat-art pieces in six packs', icon: ImageIcon, color: '#34C77B', content: IllustrationsApp },
@@ -58,7 +59,7 @@ export const CANVIX_APPS: CanvixApp[] = [
 export function AppHeader({ icon: Icon, title, onClose, children }: { icon: LucideIcon; title: string; onClose: () => void; children?: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2 mb-3.5">
-      <Icon size={15} className="text-[#02C0CC] shrink-0" />
+      <Icon size={15} className="text-[#f0c419] shrink-0" />
       <span className="text-[13px] font-bold text-white">{title}</span>
       <button className="ml-auto text-[11px] text-white/50 hover:text-white" onClick={onClose}>
         Back to apps

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Canvix MCP tools — every tool maps to a real subsystem
 // (Design/Template/Comment tables, element factories, the SVG

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // pptx transitions, sounds and entrance timing (v0.22 — the
 // "PPTX limits" wave: text re-wrap safety, font embedding, and

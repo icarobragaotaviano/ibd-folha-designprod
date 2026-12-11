@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the collab presence rail (v0.11.8 hardening).
 //
 // Presence is deliberately open to signed-out visitors and read-only

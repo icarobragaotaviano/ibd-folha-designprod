@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { describe, expect, it } from 'vitest'
 import { GRAPHICS } from '../editor-utils'
 import { BASE_TEMPLATES } from './index'

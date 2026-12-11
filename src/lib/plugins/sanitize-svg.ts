@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Plugin SVG sanitizer — validates renderer output before the
 // host uses it anywhere (research/PLUGIN-SYSTEM.md §4.5).

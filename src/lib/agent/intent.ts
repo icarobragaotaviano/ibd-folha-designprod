@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * v0.32.7 · CONTEXT-AWARE EDITING — what does this instruction
  * actually want to DO to the existing design?

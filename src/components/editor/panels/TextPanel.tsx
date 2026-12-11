@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { Heading1, Heading2, Type as TypeIcon, Plus, Sparkles, BookMarked } from 'lucide-react'
@@ -13,10 +14,10 @@ export function TextPanel() {
 
   return (
     <PanelShell title={t('Text')} subtitle={t('Click to add — style it from the toolbar above the canvas.')}>
-      {/* canva signature purple pill */}
+      {/* IBD primary CTA button */}
       <button
         onClick={() => addText('body')}
-        className="w-full h-11 rounded-full bg-[#7630D7] hover:bg-[#8B5CF6] text-white text-[14px] font-semibold flex items-center justify-center gap-2 transition-colors mt-1 shadow-lg shadow-[#7630D7]/25"
+        className="w-full h-11 rounded-lg bg-[#f0c419] hover:bg-[#ddb211] text-[#16181d] text-[14px] font-bold flex items-center justify-center gap-2 transition-colors mt-1"
         aria-label={t('Add a text box')}
       >
         <Plus size={16} /> {t('Add a text box')}
@@ -25,7 +26,7 @@ export function TextPanel() {
       <div className="flex gap-2 mt-2">
         <button
           className="flex-1 h-10 rounded-xl border border-white/12 bg-white/[0.05] hover:bg-white/10 text-[12px] font-semibold flex items-center justify-center gap-1.5 text-white/85 transition-colors"
-          onClick={() => addTextStyled({ text: 'Draft magic copy with Canvix AI…', fontSize: 28, fontFamily: 'Poppins', width: 640 })}
+          onClick={() => addTextStyled({ text: 'Draft magic copy with Folha DesignProd AI…', fontSize: 28, fontFamily: 'Poppins', width: 640 })}
           aria-label={t('Magic Write')}
         >
           <Sparkles size={13} className="text-[#02C0CC]" /> {t('Magic Write')}
@@ -35,7 +36,7 @@ export function TextPanel() {
       <div className="space-y-2 mt-5">
         <button
           onClick={() => addText('heading')}
-          className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 hover:border-[#7630D7] hover:bg-[#7630D7]/10 transition-all flex items-center gap-3"
+          className="w-full rounded-xl border border-[#2e333d] bg-[#20232a] px-4 py-4 hover:border-[#f0c419] hover:bg-[#282c35] transition-all flex items-center gap-3"
           aria-label={t('Add a heading')}
         >
           <Heading1 size={20} className="text-white/50" />
@@ -43,7 +44,7 @@ export function TextPanel() {
         </button>
         <button
           onClick={() => addText('subheading')}
-          className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 hover:border-[#7630D7] hover:bg-[#7630D7]/10 transition-all flex items-center gap-3"
+          className="w-full rounded-xl border border-[#2e333d] bg-[#20232a] px-4 py-4 hover:border-[#f0c419] hover:bg-[#282c35] transition-all flex items-center gap-3"
           aria-label={t('Add a subheading')}
         >
           <Heading2 size={18} className="text-white/50" />
@@ -51,7 +52,7 @@ export function TextPanel() {
         </button>
         <button
           onClick={() => addText('body')}
-          className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 hover:border-[#7630D7] hover:bg-[#7630D7]/10 transition-all flex items-center gap-3"
+          className="w-full rounded-xl border border-[#2e333d] bg-[#20232a] px-4 py-4 hover:border-[#f0c419] hover:bg-[#282c35] transition-all flex items-center gap-3"
           aria-label={t('Add body text')}
         >
           <TypeIcon size={16} className="text-white/50" />

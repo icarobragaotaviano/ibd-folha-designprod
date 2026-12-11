@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for POST /api/ai/agent — the side-channel bridge
 // (acks / destructive confirmations / refreshed context) and the
 // request validation. No provider is involved: the bridge branch

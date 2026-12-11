@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { NextResponse, type NextRequest } from 'next/server'
 import { existsSync, readFileSync } from 'fs'
 import { CSRF_REJECTED } from '@/lib/auth/csrf'

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * v0.32.5 · honest outcome classification — shared by the chat UI.
  *

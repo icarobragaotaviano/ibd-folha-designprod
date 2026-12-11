@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import type { StickerPack } from './index'
 
 // Hand gestures — solid mitten style, one closed silhouette per

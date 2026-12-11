@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { withLogging } from '@/lib/observability'

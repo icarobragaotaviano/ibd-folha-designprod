@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // stock-photo — provider-gated stock PHOTO search (v0.16.4 A4).
 //

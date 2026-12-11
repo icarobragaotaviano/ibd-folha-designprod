@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Canvix font catalog (v0.17 Wave 2) — 63 → 260+ families.
 //

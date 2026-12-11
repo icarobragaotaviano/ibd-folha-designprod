@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the admin guard (v0.16 A1): env bootstrap parsing,
 // effective-admin resolution and the fail-closed default.
 

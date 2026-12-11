@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Real-time traffic (v0.16.2 A2) — the live counters behind the
 // console's "Live traffic" panel (GET /api/admin/realtime).

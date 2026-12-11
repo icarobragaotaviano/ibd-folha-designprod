@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Wave 4 — lib/upscale.ts unit tests.
 // Lanczos-3 resampling: geometry, alpha discipline, determinism.
 import { describe, expect, it } from 'vitest'

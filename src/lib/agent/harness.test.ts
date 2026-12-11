@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // The v0.28 agent harness — "test it thoroughly, not one simple
 // case". Layers:

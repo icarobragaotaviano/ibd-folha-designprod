@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the illustration packs (v0.17 Wave 2) — the library is
 // hand-authored offline, so these tests guard the invariants the editor
 // and exporters rely on: valid standalone SVG, no external refs, pack

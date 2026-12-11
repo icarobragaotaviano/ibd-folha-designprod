@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // WebP export pre-flight (Wave 5 remainder) — the pure helpers
 // the export dialog needs, split from the capture path so the

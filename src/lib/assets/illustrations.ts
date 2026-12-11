@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Canvix illustration packs (v0.17 Wave 2) — original flat art
 // authored in-house (clean-room: composed from primitives by

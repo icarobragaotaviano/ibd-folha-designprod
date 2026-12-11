@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { useEffect, useState } from 'react'

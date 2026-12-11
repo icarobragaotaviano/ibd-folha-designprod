@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -25,6 +26,7 @@ import { BrandPanel } from './panels/BrandPanel'
 import { ToolsPanel } from './panels/ToolsPanel'
 import { ProjectsPanel } from './panels/ProjectsPanel'
 import { AppsPanel } from './panels/AppsPanel'
+import { PrintImpositionPanel } from './panels/PrintImpositionPanel'
 import { BackgroundPanel } from './panels/BackgroundPanel'
 import { LayersPanel } from './panels/LayersPanel'
 import { captureThumbnail, canvasBridge } from './canvas/canvas-bridge'
@@ -60,6 +62,7 @@ const PANEL_TITLES: Record<Exclude<PanelId, null>, string> = {
   tools: 'Tools',
   projects: 'Projects',
   apps: 'Apps',
+  print: 'Imposição & Pré-Impressão',
   background: 'Background',
   layers: 'Layers',
 }
@@ -532,6 +535,7 @@ export default function Editor() {
       case 'tools': return <ToolsPanel />
       case 'projects': return <ProjectsPanel />
       case 'apps': return <AppsPanel />
+      case 'print': return <PrintImpositionPanel />
       case 'background': return <BackgroundPanel />
       case 'layers': return <LayersPanel />
       default: return null
@@ -541,7 +545,7 @@ export default function Editor() {
   const hasPanel = panel !== null
 
   return (
-    <div className="h-screen w-full flex flex-col bg-[#0F1015] overflow-hidden">
+    <div className="h-screen w-full flex flex-col bg-[#14161a] overflow-hidden">
       <TopBar onSave={async () => { await save(true) }} onShortcuts={() => setShortcutsOpen(true)} />
       {readOnly && (
         <div className="flex items-center justify-center gap-2 bg-[#3B2A00] border-b border-[#F59E0B]/25 px-4 py-1.5 text-[12px] text-[#FBBF24]" role="status">
@@ -560,8 +564,8 @@ export default function Editor() {
           <aside
             className={
               isMobile
-                ? 'fixed inset-x-0 bottom-14 top-14 z-40 bg-[#16181D] shadow-2xl flex flex-col'
-                : 'w-[340px] bg-[#16181D] border-r border-white/[0.07] flex flex-col shrink-0'
+                ? 'fixed inset-x-0 bottom-14 top-14 z-40 bg-[#181a1f] shadow-2xl flex flex-col'
+                : 'w-[340px] bg-[#181a1f] border-r border-[#2e333d] flex flex-col shrink-0'
             }
           >
             <CommentsPanel />
@@ -573,8 +577,8 @@ export default function Editor() {
           <aside
             className={
               isMobile
-                ? 'fixed inset-x-0 bottom-14 top-14 z-40 bg-[#16181D] shadow-2xl flex flex-col'
-                : 'w-[320px] bg-[#16181D] border-r border-white/[0.07] flex flex-col shrink-0'
+                ? 'fixed inset-x-0 bottom-14 top-14 z-40 bg-[#181a1f] shadow-2xl flex flex-col'
+                : 'w-[340px] bg-[#181a1f] border-r border-[#2e333d] flex flex-col shrink-0'
             }
           >
             {isMobile && (
@@ -625,7 +629,7 @@ export default function Editor() {
 
       {/* save indicator (mobile) */}
       {isMobile && saving && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 text-xs bg-[#7630D7] text-white px-3 py-1 rounded-full">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 text-xs bg-[#f0c419] text-[#16181d] font-bold px-3 py-1 rounded-full">
           Saving…
         </div>
       )}
@@ -643,7 +647,7 @@ export default function Editor() {
         <DialogContent className="rounded-[28px] bg-[#16181D] border-white/10 text-white sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg font-bold">
-              <Keyboard size={18} className="text-[#02C0CC]" /> Keyboard shortcuts
+              <Keyboard size={18} className="text-[#f0c419]" /> Keyboard shortcuts
             </DialogTitle>
           </DialogHeader>
           <div className="divide-y divide-white/[0.07]">

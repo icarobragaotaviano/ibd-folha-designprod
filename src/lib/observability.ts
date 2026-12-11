@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Observability floor (v0.12.5, roadmap H7 — research/V0118-
 // ROADMAP-RESEARCH.md §5.1). Three opt-in, zero-dependency

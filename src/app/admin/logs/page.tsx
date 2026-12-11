@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { AdminLogs } from '@/components/admin/logs'
 
 // /admin/logs (v0.16.3 A3) — AI request log + slot status. The layout

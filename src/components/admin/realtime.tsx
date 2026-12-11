@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 // Live traffic panel (v0.16.2 A2) — polls GET /api/admin/realtime every

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // library-client — the uploads library API surface (v0.14, D1).
 // Thin typed fetchers; the panel owns all state. Never touches the

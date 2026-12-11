@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the v0.9 account primitives — password hashing,
 // input validation and session token derivation. All pure (or
 // node:crypto-only): no DB, no network, fully hermetic.

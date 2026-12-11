@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -96,7 +97,7 @@ export function AdminSettings() {
 
       <Card title="Instance">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-          <dt className="text-muted-foreground">Canvix version</dt>
+          <dt className="text-muted-foreground">App version</dt>
           <dd className="text-right font-medium tabular-nums">{instance?.version ?? '—'}</dd>
           <dt className="text-muted-foreground">Database latency</dt>
           <dd className="text-right font-medium tabular-nums">{instance ? `${instance.dbLatencyMs} ms` : '—'}</dd>

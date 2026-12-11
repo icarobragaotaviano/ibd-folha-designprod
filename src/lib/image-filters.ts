@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * v0.14 (D4): the image filter gallery — one pure pixel pipeline that
  * every renderer shares.

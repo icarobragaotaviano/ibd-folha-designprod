@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { useState, type ReactNode } from 'react'
@@ -33,8 +34,8 @@ export function PanelShell({ title, subtitle, searchPlaceholder, onSearch, searc
   const submit = () => onSearch?.(q.trim())
 
   return (
-    <div className="flex flex-col h-full bg-[#16181D] text-[#EDEEF2]">
-      <div className="px-4 pt-4 pb-3 border-b border-white/[0.07] shrink-0">
+    <div className="flex flex-col h-full bg-[#181a1f] text-[#e4e7ee]">
+      <div className="px-4 pt-4 pb-3 border-b border-[#2e333d] shrink-0">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-sm">{title}</h3>
           {onClose && (
@@ -48,7 +49,7 @@ export function PanelShell({ title, subtitle, searchPlaceholder, onSearch, searc
 
       {searchPlaceholder && (
         <div className="px-4 pt-3 pb-2 shrink-0">
-          <div className="flex rounded-xl border border-white/10 bg-white/[0.05] focus-within:border-[#7630D7] transition-colors h-10 items-center px-3 gap-2">
+          <div className="flex rounded-lg border border-[#2e333d] bg-[#20232a] focus-within:border-[#f0c419] transition-colors h-10 items-center px-3 gap-2">
             <Search size={15} className="text-white/40 shrink-0" />
             <input
               value={q}
@@ -71,9 +72,9 @@ export function PanelShell({ title, subtitle, searchPlaceholder, onSearch, searc
               aria-label={t('Generate with AI')}
               title={t('Generate with AI (open-source roadmap)')}
             >
-              <Sparkles size={14} className="text-[#02C0CC]" /> {t('Generate')}
+              <Sparkles size={14} className="text-[#f0c419]" /> {t('Generate')}
             </button>
-            <button className="w-[104px] h-10 rounded-r-xl rounded-l-none bg-[#7630D7] hover:bg-[#8B5CF6] text-white text-[13px] font-semibold transition-colors" onClick={submit} aria-label={t('Search')}>
+            <button className="w-[104px] h-10 rounded-r-lg rounded-l-none bg-[#f0c419] hover:bg-[#ddb211] text-[#16181d] text-[13px] font-bold transition-colors" onClick={submit} aria-label={t('Search')}>
               {t('Search')}
             </button>
           </div>

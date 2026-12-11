@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { NextResponse } from 'next/server'
 import { stockPhotoProviders } from '@/lib/stock-photo'
 import { withLogging } from '@/lib/observability'

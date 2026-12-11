@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the AI request log query layer (v0.16.3 A3) — the
 // parsers are pure; queryAiLogs runs against a mocked db, verifying
 // the where-clauses the Logs view depends on and the row shaping.

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // DesignActions — validated, undoable editor mutations for the
 // AI Assistant 2.0. The assistant returns structured actions;

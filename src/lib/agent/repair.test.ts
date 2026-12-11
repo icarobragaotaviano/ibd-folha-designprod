@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { describe, expect, it } from 'vitest'
 import { planRepair } from './repair'
 import type { AgentDesignCtx, AgentElementCtx } from './context'

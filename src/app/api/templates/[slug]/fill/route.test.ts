@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for POST /api/templates/[slug]/fill (v0.17 Wave 2) —
 // validation, rendering and persist mode with a stubbed db + auth.
 

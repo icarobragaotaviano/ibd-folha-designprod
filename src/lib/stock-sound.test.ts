@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Sound wave tests for the Freesound connector. Same posture as

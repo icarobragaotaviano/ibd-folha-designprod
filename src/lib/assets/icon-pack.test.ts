@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the offline icon pack (v0.17 Wave 2) — guards the
 // invariants the Icons app and canvas renderer rely on: structure,
 // unique ids, path-data shape, and search ranking.

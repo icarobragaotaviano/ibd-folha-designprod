@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Zero-dependency chart primitives for the admin console (v0.16 A1).
 // Hand-rolled SVG — the same "no new dependency" discipline the GIF
 // muxer and WebM writer follow. Accessible: every bar/point carries a

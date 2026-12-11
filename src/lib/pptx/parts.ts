@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // parts — the static OOXML skeleton of a Canvix PPTX (Wave 5):
 // content types, package rels, presentation, slide master,

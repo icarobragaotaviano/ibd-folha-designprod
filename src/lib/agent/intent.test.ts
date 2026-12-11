@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * v0.32.7 · EDIT INTENT — the deterministic classifier's contract.
  * "Not every instruction on a populated canvas is an addition."

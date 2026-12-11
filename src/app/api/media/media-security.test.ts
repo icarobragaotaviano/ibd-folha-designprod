@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Security regression tests for the media store (v0.31, CWE-79 fix —
 // the 2026-11-25 report, credit @hackchang).
 //

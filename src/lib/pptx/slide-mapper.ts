@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // slide-mapper — Canvix PageData → one PPTX slide (Wave 5).
 //

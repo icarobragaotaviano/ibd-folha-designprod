@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // collection-v08/print — 9 new premium print templates:
 // invitations, flyers, menus, posters, cards & certificates.

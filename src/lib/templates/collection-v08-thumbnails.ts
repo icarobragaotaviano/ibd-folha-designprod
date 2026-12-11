@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // collection-v08/thumbnails — 7 new premium video thumbnail
 // templates (1280×720). Big type, strong contrast, mobile-first

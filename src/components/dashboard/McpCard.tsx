@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
@@ -50,13 +51,13 @@ export function McpCard() {
     }
   }, [])
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://your-canvix.example.com'
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://ibd-folha-designprod.vercel.app'
   const endpoint = `${origin}/api/mcp`
 
   const clientConfig = JSON.stringify(
     {
       mcpServers: {
-        canvix: {
+        'folha-designprod': {
           url: endpoint,
           headers: { Authorization: `Bearer ${token ?? '<YOUR_TOKEN>'}` },
         },
@@ -110,12 +111,12 @@ export function McpCard() {
     <section id="cv-agents" className="pt-12 scroll-mt-20">
       <h2 className="text-xl font-bold">AI agents (MCP)</h2>
       <div className="mt-4 rounded-2xl border border-white/10 bg-[#16171D] p-5 flex flex-col sm:flex-row items-center gap-6">
-        <div className="h-12 w-12 rounded-2xl bg-brand-gradient-soft flex items-center justify-center text-[#A78BFA] shrink-0">
+        <div className="h-12 w-12 rounded-2xl bg-brand-gradient-soft flex items-center justify-center text-[#f0c419] shrink-0">
           <Bot size={24} />
         </div>
         <div className="flex-1 text-center sm:text-left">
           <div className="text-sm font-semibold flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-            Let AI assistants design with Canvix
+            Let AI assistants design with Folha DesignProd
             <span
               className={cn(
                 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
@@ -151,7 +152,7 @@ export function McpCard() {
           <DialogContent className="max-w-lg bg-[#16171D] border-white/10 text-white">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Bot size={16} className="text-[#A78BFA]" /> Connect an AI agent to Canvix
+                <Bot size={16} className="text-[#f0c419]" /> Connect an AI agent to Folha DesignProd
               </DialogTitle>
             </DialogHeader>
 

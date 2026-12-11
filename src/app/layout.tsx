@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
@@ -10,37 +11,37 @@ import { Toaster } from "@/components/ui/toaster";
  * in production; SITE_URL is the deployed origin (canvix.app).
  */
 const SITE_URL =
-  process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://canvix.app";
+  process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "https://ibd-folha-designprod.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Canvix — Design anything, free forever",
-    template: "%s — Canvix",
+    default: "Folha DesignProd — Design Digital & Imposição Gráfica · IBD",
+    template: "%s — Folha DesignProd",
   },
   description:
-    "Canvix is a free & open-source graphic design tool. Create social posts, presentations, posters, logos and more with a drag-and-drop editor that works on desktop, tablet and mobile.",
-  applicationName: "Canvix",
+    "Folha DesignProd (IBD) une estúdio completo de design digital com criação de artes em milímetros (mm), sangria, pré-impressão e imposição gráfica direta com exportação PDF vetorial.",
+  applicationName: "Folha DesignProd",
   keywords: [
-    "canvix",
-    "design tool",
-    "open source",
-    "canva alternative",
-    "free canva alternative",
-    "graphic design",
-    "templates",
-    "drag and drop editor",
-    "free design tool",
-    "self hosted design tool",
+    "folha designprod",
+    "ibd",
+    "imposição gráfica",
+    "pré-impressão",
+    "design gráfico",
+    "editor vetorial",
+    "sangria e marcas de corte",
+    "pdf vetorial",
+    "comunicação visual",
+    "produção gráfica",
   ],
-  authors: [{ name: "Ashiq Hussain Mir" }],
+  authors: [{ name: "IBD · Impressão & Produção Gráfica" }],
   alternates: { canonical: "/" },
-  icons: { icon: "/canvix.svg" },
+  icons: { icon: "/favicon.svg" },
   openGraph: {
-    title: "Canvix — Design anything, free forever",
+    title: "Folha DesignProd — Design Digital & Imposição Gráfica · IBD",
     description:
-      "Free & open-source graphic design tool. A community-built Canva alternative.",
-    siteName: "Canvix",
+      "Estúdio completo de design digital, criação em milímetros e imposição gráfica direta para produção.",
+    siteName: "Folha DesignProd",
     type: "website",
     url: "/",
     images: [
@@ -48,15 +49,15 @@ export const metadata: Metadata = {
         url: "/og.png",
         width: 1200,
         height: 630,
-        alt: "Canvix — design anything, free for everyone",
+        alt: "Folha DesignProd — Design Digital e Imposição Gráfica",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Canvix — Design anything, free forever",
+    title: "Folha DesignProd — Design Digital & Imposição Gráfica · IBD",
     description:
-      "Free & open-source graphic design tool. A community-built Canva alternative.",
+      "Estúdio completo de design digital, criação em milímetros e imposição gráfica direta.",
     images: ["/og.png"],
   },
   robots: {
@@ -75,7 +76,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#00C4CC",
+  themeColor: "#f0c419",
 };
 
 export default function RootLayout({
@@ -106,21 +107,21 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "WebApplication",
-              name: "Canvix",
+              name: "Folha DesignProd",
               url: SITE_URL,
               applicationCategory: "DesignApplication",
               operatingSystem: "Web",
               description:
-                "Free & open-source graphic design tool. Create social posts, presentations, posters, logos and more with a drag-and-drop editor that works on desktop, tablet and mobile.",
+                "Estúdio completo de design digital, criação em milímetros com sangria e imposição gráfica direta com PDF vetorial.",
               image: `${SITE_URL}/og.png`,
-              logo: `${SITE_URL}/canvix.svg`,
+              logo: `${SITE_URL}/favicon.svg`,
               offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
               isAccessibleForFree: true,
               featureList:
-                "Drag-and-drop editor; 366 free templates; PNG, JPG, WebP, SVG, PDF, PPTX, video and GIF export; AI magic edit, magic write, background removal and translate with your own API keys; real-time collaboration; MCP server for AI agents; self-hosting with Docker",
-              author: { "@type": "Person", name: "Ashiq Hussain Mir" },
+                "Drag-and-drop editor; millimeter print mode with bleed and safe zone; direct sheet imposition and preflight; 366 templates; PNG, JPG, WebP, SVG, PDF, imposed PDF, PPTX, video and GIF export; AI tools with BYOK; real-time collaboration; MCP server",
+              author: { "@type": "Organization", name: "IBD · Impressão & Produção Gráfica" },
               license: "https://opensource.org/licenses/MIT",
-              sameAs: ["https://github.com/mir-ashiq/canvix"],
+              sameAs: ["https://github.com/icarobragaotaviano/ibd-folha-designprod"],
             }),
           }}
         />

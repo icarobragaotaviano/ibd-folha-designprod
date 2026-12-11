@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Vector text for PDF export (v0.15 R4) — the text model of the
 // SVG serializer (rich-text.ts layoutRichLines) emitted as real

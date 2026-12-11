@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Plugin data caps — one clone-safety checker for everything a
 // plugin may put on the wire (research §4.7):

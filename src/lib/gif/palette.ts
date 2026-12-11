@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // GIF colour quantization (v0.15 R5) — median cut over a
 // deterministic sample of the timeline, plus a 15-bit

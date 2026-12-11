@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // GIF89a container writer (v0.15 R5) — hand-rolled, zero deps
 // (the R2 WebM-muxer pattern applied to GIF). Frames stream in

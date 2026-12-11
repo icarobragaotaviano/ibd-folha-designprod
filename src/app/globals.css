@@ -44,72 +44,72 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.5rem;
+  --background: #181a1f;
+  --foreground: #e4e7ee;
+  --card: #20232a;
+  --card-foreground: #e4e7ee;
+  --popover: #20232a;
+  --popover-foreground: #e4e7ee;
+  --primary: #f0c419;
+  --primary-foreground: #16181d;
+  --secondary: #282c35;
+  --secondary-foreground: #e4e7ee;
+  --muted: #242830;
+  --muted-foreground: #8890a0;
+  --accent: #282c35;
+  --accent-foreground: #f0c419;
+  --destructive: #f29ca6;
+  --border: #2e333d;
+  --input: #282c35;
+  --ring: #f0c419;
+  --chart-1: #f0c419;
+  --chart-2: #68a8e8;
+  --chart-3: #52b788;
+  --chart-4: #e5a93c;
+  --chart-5: #f29ca6;
+  --sidebar: #181a1f;
+  --sidebar-foreground: #e4e7ee;
+  --sidebar-primary: #f0c419;
+  --sidebar-primary-foreground: #16181d;
+  --sidebar-accent: #282c35;
+  --sidebar-accent-foreground: #e4e7ee;
+  --sidebar-border: #2e333d;
+  --sidebar-ring: #f0c419;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #181a1f;
+  --foreground: #e4e7ee;
+  --card: #20232a;
+  --card-foreground: #e4e7ee;
+  --popover: #20232a;
+  --popover-foreground: #e4e7ee;
+  --primary: #f0c419;
+  --primary-foreground: #16181d;
+  --secondary: #282c35;
+  --secondary-foreground: #e4e7ee;
+  --muted: #242830;
+  --muted-foreground: #8890a0;
+  --accent: #282c35;
+  --accent-foreground: #f0c419;
+  --destructive: #f29ca6;
+  --border: #2e333d;
+  --input: #282c35;
+  --ring: #f0c419;
+  --chart-1: #f0c419;
+  --chart-2: #68a8e8;
+  --chart-3: #52b788;
+  --chart-4: #e5a93c;
+  --chart-5: #f29ca6;
+  --sidebar: #181a1f;
+  --sidebar-foreground: #e4e7ee;
+  --sidebar-primary: #f0c419;
+  --sidebar-primary-foreground: #16181d;
+  --sidebar-accent: #282c35;
+  --sidebar-accent-foreground: #e4e7ee;
+  --sidebar-border: #2e333d;
+  --sidebar-ring: #f0c419;
 }
 
 @layer base {
@@ -118,47 +118,76 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--ibd-font-sans);
+  }
+  ::selection {
+    background: var(--ibd-accent);
+    color: var(--ibd-on-accent);
   }
 }
 
-/* ── Canvix brand utilities ─────────────────────────────────── */
+/* ── IBD Design System tokens & Studio utilities ─────────────── */
 
 :root {
-  /* core brand */
-  --cv-teal: #02c0cc;
-  --cv-violet: #7630d7;          /* CTA purple — real rgb(118,48,215) from canva.com */
-  --cv-violet-hover: #8b5cf6;
-  --cv-violet-press: #6529c0;
-  --cv-magenta: #ff5c8a;
+  color-scheme: dark;
+  /* IBD core palette */
+  --ibd-surface: #181a1f;
+  --ibd-stage: #14161a;
+  --ibd-paper: #20232a;
+  --ibd-raised: #282c35;
+  --ibd-ink: #e4e7ee;
+  --ibd-ink-soft: #b6bcc8;
+  --ibd-muted: #8890a0;
+  --ibd-line: #2e333d;
+  --ibd-line-soft: #242830;
+  --ibd-rule: #3a404d;
+  --ibd-secondary: #68a8e8;
+  --ibd-accent: #f0c419;
+  --ibd-accent-hover: #ddb211;
+  --ibd-on-accent: #16181d;
+  --ibd-ok: #52b788;
+  --ibd-warn: #e5a93c;
+  --ibd-danger: #f29ca6;
+  --ibd-font-sans: 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ibd-font-mono: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-geist-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-geist-mono: 'Space Mono', ui-monospace, monospace;
 
-  /* dark chrome */
-  --cv-app: #1f142e;             /* home app bg — real rgb(31,20,46) */
-  --cv-rail: #1c1229;            /* home left rail */
-  --cv-rail-editor: #1d1f26;     /* editor left rail */
-  --cv-rail-active: #2a2c35;
-  --cv-surface: #16171d;         /* cards / chips / icon buttons — real rgb(22,23,29) */
-  --cv-surface-2: #232530;
-  --cv-panel: #16181d;           /* editor side panel */
-  --cv-panel-header: #101218;
-  --cv-workspace: #0f1015;       /* editor canvas workspace */
-  --cv-ink: #0f1015;
+  /* core brand mapped to IBD */
+  --cv-teal: #68a8e8;
+  --cv-violet: #f0c419;
+  --cv-violet-hover: #ddb211;
+  --cv-violet-press: #c79f0d;
+  --cv-magenta: #e5a93c;
+
+  /* dark chrome mapped to IBD slate */
+  --cv-app: #181a1f;
+  --cv-rail: #14161a;
+  --cv-rail-editor: #181a1f;
+  --cv-rail-active: #282c35;
+  --cv-surface: #20232a;
+  --cv-surface-2: #282c35;
+  --cv-panel: #181a1f;
+  --cv-panel-header: #14161a;
+  --cv-workspace: #14161a;
+  --cv-ink: #16181d;
 
   /* text */
-  --cv-text: rgba(255, 255, 255, 0.9);
-  --cv-text-2: rgba(255, 255, 255, 0.7);
-  --cv-text-3: rgba(255, 255, 255, 0.55);
-  --cv-border: rgba(255, 255, 255, 0.09);
+  --cv-text: #e4e7ee;
+  --cv-text-2: #b6bcc8;
+  --cv-text-3: #8890a0;
+  --cv-border: #2e333d;
 
-  /* v0.3 interaction tokens — measured on canva.com 2026-09-03 */
-  --cv-selection: #7630d7;      /* element selection border — real rgb(118,48,215) */
-  --cv-guide: #9954ff;          /* alignment guide lines — real rgb(153,84,255) */
-  --cv-menu: #121319;           /* context menu / dropdown surface */
-  --cv-menu-item: #1a1b22;      /* menu item hover */
-  --cv-slider-fill: #7630d7;    /* popover slider fill */
+  /* interaction tokens (IBD yellow selection + slate-blue guides) */
+  --cv-selection: #f0c419;
+  --cv-guide: #68a8e8;
+  --cv-menu: #20232a;
+  --cv-menu-item: #282c35;
+  --cv-slider-fill: #f0c419;
 
-  /* gradients */
-  --cv-grad-bar: linear-gradient(95deg, #0aa8c8 0%, #5b2bd9 26%, #7c3aed 54%, #a855f7 80%, #c86bd9 100%);
-  --cv-grad-brand: linear-gradient(120deg, #02c0cc 0%, #7630d7 55%, #ff5c8a 100%);
+  /* topbar & brand bars */
+  --cv-grad-bar: linear-gradient(180deg, #1d2027 0%, #181a1f 100%);
+  --cv-grad-brand: linear-gradient(120deg, #f0c419 0%, #ffd401 60%, #68a8e8 100%);
 }
 
 /* ── v0.3 shared component classes ─────────────────────────── */
@@ -361,14 +390,14 @@
   to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 
-/* focus-visible ring for a11y (subtle canva-style) */
+/* focus-visible ring for a11y (IBD yellow) */
 :where(button, a, input, select, [tabindex]):focus-visible {
-  outline: 2px solid rgba(118, 48, 215, 0.85);
+  outline: 2px solid rgba(240, 196, 25, 0.85);
   outline-offset: 2px;
 }
 
 .font-sans {
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--ibd-font-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 .bg-brand-gradient {
@@ -376,7 +405,7 @@
 }
 
 .bg-brand-gradient-soft {
-  background: linear-gradient(120deg, rgba(2, 192, 204, 0.14), rgba(118, 48, 215, 0.14), rgba(255, 92, 138, 0.14));
+  background: rgba(240, 196, 25, 0.1);
 }
 
 .text-brand-gradient {
@@ -386,33 +415,35 @@
   color: transparent;
 }
 
-/* editor topbar — the signature canva cyan→purple gradient */
+/* editor topbar — IBD dark slate bar with crisp 2px yellow top line */
 .cv-topbar-gradient {
   background: var(--cv-grad-bar);
+  border-bottom: 1px solid var(--ibd-line);
+  box-shadow: inset 0 2px 0 var(--ibd-accent);
 }
 
-/* primary purple button — canva real CTA style: 14px/600, radius 12 */
+/* primary IBD yellow button */
 .btn-cv {
-  background: var(--cv-violet);
-  color: #fff;
-  border-radius: 12px;
-  font-weight: 600;
+  background: var(--ibd-accent);
+  color: var(--ibd-on-accent);
+  border-radius: 8px;
+  font-weight: 700;
   transition: background 0.15s ease, transform 0.1s ease;
 }
 .btn-cv:hover {
-  background: var(--cv-violet-hover);
+  background: var(--ibd-accent-hover);
 }
 .btn-cv:active {
   background: var(--cv-violet-press);
   transform: translateY(1px);
 }
 
-/* white pill button (canva "Share") */
+/* secondary raised pill button */
 .btn-cv-white {
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--cv-ink);
-  border-radius: 12px;
-  font-weight: 600;
+  background: #e4e7ee;
+  color: #16181d;
+  border-radius: 8px;
+  font-weight: 700;
   transition: background 0.15s ease;
 }
 .btn-cv-white:hover {
@@ -422,7 +453,7 @@
 /* ghost button for dark chrome */
 .btn-cv-ghost {
   color: var(--cv-text);
-  border-radius: 12px;
+  border-radius: 8px;
 }
 .btn-cv-ghost:hover {
   background: rgba(255, 255, 255, 0.1);
@@ -430,12 +461,13 @@
 }
 
 .btn-brand-gradient {
-  background: linear-gradient(120deg, #02c0cc 0%, #7630d7 100%);
-  color: #fff;
-  transition: filter 0.15s ease, transform 0.1s ease;
+  background: var(--ibd-accent);
+  color: var(--ibd-on-accent);
+  font-weight: 700;
+  transition: background 0.15s ease, transform 0.1s ease;
 }
 .btn-brand-gradient:hover {
-  filter: brightness(1.08);
+  background: var(--ibd-accent-hover);
 }
 .btn-brand-gradient:active {
   transform: translateY(1px);

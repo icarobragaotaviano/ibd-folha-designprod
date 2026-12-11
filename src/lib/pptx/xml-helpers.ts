@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // xml-helpers — unit conversions, colour parsing and XML string
 // safety for the PPTX writers (Wave 5). Kept tiny and pure: the

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * merge — deterministic offline/concurrent document merge (v0.10).
  *

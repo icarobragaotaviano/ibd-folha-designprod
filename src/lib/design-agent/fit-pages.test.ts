@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for fit-pages (v0.31, DesignAgent panel) — the
 // deterministic canvas fit. Invariants that matter for a CHECKED
 // design: uniform factor (wrap points preserved), centering, no

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { describe, expect, it } from 'vitest'
 import { pluginSnapshot, SNAPSHOT_FIELD_CHAR_CAP } from './snapshot'
 import type { AnyElement, PageData } from '@/lib/types'

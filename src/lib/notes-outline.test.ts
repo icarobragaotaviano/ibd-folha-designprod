@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Wave 4 — lib/notes-outline.ts unit tests.
 import { describe, expect, it } from 'vitest'
 import { extractOutlines, notesSystemPrompt, normalizeNotes, outlineToPrompt } from './notes-outline'

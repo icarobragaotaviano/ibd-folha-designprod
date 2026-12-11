@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // v0.6 shared geometry — pure functions used by BOTH the Konva
 // renderers (client) and the SVG exporter (server-safe). No DOM,

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for adopt-all eligibility (v0.9.1) — the "never claim
 // another person's work" guarantee.
 //

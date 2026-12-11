@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // design-agent client (v0.31) — the panel's typed seam to
 // POST /api/ai/design-agent.

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // collection-v08/social — 14 new premium-grade social templates.
 // Original designs (nothing copied), styled after what's trending

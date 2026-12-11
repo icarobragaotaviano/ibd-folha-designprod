@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for GET /api/designs list pagination (v0.9.2) — the cost fix
 // that caps the unbounded thumbnail-heavy list response.
 //

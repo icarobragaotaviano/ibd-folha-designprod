@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/admin/guard'
 import { effectiveStockKeys, STOCK_ENV_KEYS, type StockProviderName } from '@/lib/admin/config'

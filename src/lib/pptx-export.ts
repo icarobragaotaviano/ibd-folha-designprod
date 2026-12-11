@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // pptx-export — the PPTX orchestrator (Wave 5, first slice of
 // "Export & Sharing Professionalisation": the audit's missing

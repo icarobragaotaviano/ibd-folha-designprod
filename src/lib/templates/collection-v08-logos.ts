@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // collection-v08/logos — 3 new premium logo templates (800×800).
 // Badge marks, geometric wordmarks and elegant monograms —

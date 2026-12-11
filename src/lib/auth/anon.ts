@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Anonymous attribution (v0.9.1) — who created an ownerless
 // design, without accounts.

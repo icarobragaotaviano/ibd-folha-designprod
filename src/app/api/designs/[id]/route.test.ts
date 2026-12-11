@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for PUT /api/designs/[id] dimension persistence
 // (v0.31.2, issue #123).
 //

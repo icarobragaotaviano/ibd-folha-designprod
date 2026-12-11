@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Agent modes (v0.28, Phase 8) — intent → MODE with a tool surface.
 //

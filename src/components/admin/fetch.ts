@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Admin console shared fetch helpers (v0.16 A1). Tiny on purpose —
 // the console has four pages, not a framework.
 

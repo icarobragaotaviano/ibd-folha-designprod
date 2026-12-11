@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // CANVIX_PLUGINS — the instance-wide plugin kill switch
 // (research §4.2). Default OFF: self-hosters get third-party

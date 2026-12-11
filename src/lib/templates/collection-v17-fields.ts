@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // collection-v17/fields — 12 smart templates (v0.17 Wave 2).
 // Text elements carry {{key}} markers; the fill dialog, CSV bulk

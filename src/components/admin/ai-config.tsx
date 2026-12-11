@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 // AI configuration (v0.16 A1 → v0.16.2 A2 rework → v0.16.5 A5).

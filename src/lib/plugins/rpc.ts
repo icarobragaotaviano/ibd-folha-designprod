@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Plugin RPC envelope — the versioned postMessage wire format
 // (research/PLUGIN-SYSTEM.md §4.3).

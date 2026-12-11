@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Route-level unit tests for the admin API (v0.16 A1) — the guards,
 // the validation and the sanitized echo, all against a mocked db.
 // Pattern: claim-media.test.ts (vi.hoisted db mock; routes import the

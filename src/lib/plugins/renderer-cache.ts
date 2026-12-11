@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Plugin renderer cache — the host half of the renderer contract
 // (research/PLUGIN-SYSTEM.md §4.5, P4).

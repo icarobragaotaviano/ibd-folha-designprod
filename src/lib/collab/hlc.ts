@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * hlc — hybrid logical clock (v0.10 offline merge).
  *

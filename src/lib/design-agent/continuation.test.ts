@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Unified Canvix AI — the continuation acceptance (v0.32, hardened
 // v0.32.1 after the external review).

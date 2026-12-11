@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Sticker SVG → HTMLImageElement cache (v0.22 sticker packs).
 //

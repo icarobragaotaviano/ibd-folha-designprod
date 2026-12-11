@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // design-spec/parse.ts — the shared structured-output parser.
 // Extraction (fences, prose, trailing commas), hostile coercion,
 // and the exact-text passthrough guarantee.

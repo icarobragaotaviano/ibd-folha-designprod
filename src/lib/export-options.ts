@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Export options (issue #145) — the pure helpers the export
 // dialog needs, kept DOM-free so the module stays node-testable

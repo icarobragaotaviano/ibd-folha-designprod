@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the v0.14 (D6) folder routes.
 //
 // Invariants under test:

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * v0.32.7 · SPATIAL INTELLIGENCE — the 2D canvas map's contracts.
  * Pure geometry: rotation-aware AABBs, intentional layering (a card

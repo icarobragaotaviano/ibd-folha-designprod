@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the in-memory live traffic module (v0.16.2 A2) —
 // bucketing, window expiry, gap-filled snapshot, latency percentiles
 // and the bounded-eviction invariants. All timestamps are injected, so

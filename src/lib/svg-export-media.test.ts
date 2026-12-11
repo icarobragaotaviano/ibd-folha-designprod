@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the v0.14 (D1) media-image export path:
 //   1. safeHref accepts media-store URLs (first-party, same-origin)
 //   2. inlineMediaImages rewrites media srcs to data URLs on a COPY —

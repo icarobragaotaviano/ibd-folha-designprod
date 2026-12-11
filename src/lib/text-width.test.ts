@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for src/lib/text-width.ts (v0.31.2, issue #88 rough
 // edge 3) — the script-aware width estimate every font-less measure
 // falls back to.

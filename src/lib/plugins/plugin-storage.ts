@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Plugin storage — tier 2 of the storage model (research
 // PLUGIN-SYSTEM.md §4.8): per-plugin settings in localStorage,

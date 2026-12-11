@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * v0.32.7 · PROVIDER RESILIENCE — bounded retries, circuit breaker,
  * configured fallback.

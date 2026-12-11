@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for per-slot provider resolution (v0.16.2 A2) — the pure
 // pickSlot() layer-picker behind every AI feature. Precedence under
 // test: multi-provider table → legacy single override → env vars →

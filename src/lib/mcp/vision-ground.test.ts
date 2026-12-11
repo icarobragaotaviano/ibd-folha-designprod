@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Wave 4 — MCP vision grounding normalizer tests.
 import { describe, expect, it } from 'vitest'
 import { MAX_GROUNDED, normalizeGrounding, visionGroundPrompt } from './vision-ground'

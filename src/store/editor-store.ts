@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { create } from 'zustand'
@@ -24,6 +25,12 @@ import type { ElementAnimation, PageTransition } from '@/lib/types'
 import type { CollabOp, DesignEventRow } from '@/lib/collab/protocol'
 import type { Collaborator, CollabStatus } from '@/lib/collab/protocol'
 import { distributeEvenly } from '@/lib/distribute'
+import {
+  artboardSizePx,
+  DEFAULT_PRINT_SPEC,
+  type PrintDpi,
+  type PrintSpec,
+} from '@/lib/imposition/units'
 
 export type PanelId =
   | 'templates'
@@ -37,6 +44,7 @@ export type PanelId =
   | 'tools'
   | 'projects'
   | 'apps'
+  | 'print'
   | 'background'
   | 'layers'
   | null
@@ -140,6 +148,12 @@ interface EditorState {
   moveManualGuide: (id: string, position: number) => void
   removeManualGuide: (id: string) => void
   clearManualGuides: () => void
+
+  // F2: physical mm print & direct imposition mode
+  printSpec: PrintSpec
+  setPrintSpec: (patch: Partial<PrintSpec>) => void
+  enablePrintMode: (trimW: number, trimH: number, bleedMm?: number, dpi?: PrintDpi) => void
+  disablePrintMode: () => void
 
   // v0.3.1: version history (server-backed on Postgres since v0.4; localStorage fallback)
   versions: DesignVersion[]
@@ -365,6 +379,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   showRulers: false,
   manualGuides: [],
+  printSpec: DEFAULT_PRINT_SPEC,
   versions: [],
   cropTargetId: null,
   readOnly: false,
@@ -977,6 +992,44 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const pageId = get().pages[get().currentPage]?.id ?? ''
     set({ manualGuides: get().manualGuides.filter((g) => g.pageId !== pageId) })
   },
+
+  setPrintSpec: (patch) =>
+    set((s) => ({
+      printSpec: { ...s.printSpec, ...patch },
+    })),
+
+  enablePrintMode: (trimW, trimH, bleedMm, dpi) => {
+    const prev = get().printSpec
+    const nextSpec: PrintSpec = {
+      ...prev,
+      enabled: true,
+      showPrintGuides: true,
+      trimWidthMm: Math.max(5, trimW),
+      trimHeightMm: Math.max(5, trimH),
+      bleedMm: bleedMm ?? prev.bleedMm,
+      dpi: dpi ?? prev.dpi,
+    }
+    const { width, height } = artboardSizePx(nextSpec)
+    get().pushHistory()
+    const pages = get().pages.map((p, idx) =>
+      idx === get().currentPage ? { ...p, width: undefined, height: undefined } : p,
+    )
+    set({
+      printSpec: nextSpec,
+      width,
+      height,
+      pages,
+      showRulers: true,
+      dirty: true,
+      version: get().version + 1,
+    })
+    emit({ kind: 'pages:replace', pages: stampPages(pages, nowHlc()), width, height })
+  },
+
+  disablePrintMode: () =>
+    set((s) => ({
+      printSpec: { ...s.printSpec, enabled: false },
+    })),
 
   // ── version history (server-backed; localStorage fallback) ─
   saveVersion: (label) => {

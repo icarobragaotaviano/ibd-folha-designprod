@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for v0.9 session semantics — expiration, revocation and
 // cookie hardening — against a mocked Prisma client (no DB needed).
 //

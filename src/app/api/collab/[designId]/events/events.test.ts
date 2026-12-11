@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the collab events-rail access enforcement (v0.11.8).
 //
 // The rail used to check design existence only; it now enforces the same

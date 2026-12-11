@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // beat-detect — tempo + beat-grid extraction (v0.11 Beat Sync)
 //

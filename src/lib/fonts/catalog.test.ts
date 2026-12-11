@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the font catalog (v0.17 Wave 2) — structure invariants
 // the font dropdown, brand kit and on-demand loader depend on.
 

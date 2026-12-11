@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for template variants (v0.17 Wave 2) — library growth,
 // determinism, structural integrity and actual colour/font movement.
 

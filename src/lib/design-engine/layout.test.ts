@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // design-engine/layout.ts — the band solver's invariants.
 // Bands are disjoint BY CONSTRUCTION; the property tests prove it
 // holds for randomized block sets, which is what retires

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Canvix MCP server — MCP 2025-03-26 "Streamable HTTP" transport
 // (stateless profile): every client message is an HTTP POST of a

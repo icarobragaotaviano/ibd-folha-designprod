@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // chart-geometry (v0.14, D7) — the ONE pure layout module for the
 // data-bound chart element.

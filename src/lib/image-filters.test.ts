@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the v0.14 (D4) image filter pipeline:
 //   1. every preset is a t=0 no-op ('none' always is)
 //   2. each preset's pixel math matches its documented formula

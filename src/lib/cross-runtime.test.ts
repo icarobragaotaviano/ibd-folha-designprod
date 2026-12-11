@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for v0.9.3 cross-runtime infrastructure:
 //   - isIpLiteral: the local node:net.isIP replacement used by the SSRF
 //     guard on runtimes without node:net (workerd)

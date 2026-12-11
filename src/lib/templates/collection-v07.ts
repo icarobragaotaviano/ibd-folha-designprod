@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // collection-v07 — the original 60-template library shipped in
 // v0.7.0 (21 starters + 39 premium). Kept verbatim; the v0.8

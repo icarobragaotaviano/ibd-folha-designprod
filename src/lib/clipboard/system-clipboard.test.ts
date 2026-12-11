@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the system-clipboard module (v0.14 D2). Pasting is
 // an UNTRUSTED INPUT surface — anything on the OS clipboard can hand
 // us JSON — so the sanitizer is the security boundary these tests pin.

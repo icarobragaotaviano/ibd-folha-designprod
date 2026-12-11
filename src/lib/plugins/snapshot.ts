@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Design snapshot projection — what `design.getSnapshot()` hands
 // a plugin (research PLUGIN-SYSTEM.md §4.3): "current design:

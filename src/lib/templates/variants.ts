@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Canvix template variants (v0.17 Wave 2) — grows the library from
 // 122 hand-authored designs to 360+ without shipping extra bytes:

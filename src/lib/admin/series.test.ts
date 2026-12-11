@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the day-series helpers (v0.16 A1).
 
 import { describe, it, expect } from 'vitest'

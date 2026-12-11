@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the v0.9.1 CSRF guard (same-origin enforcement on
 // cookie-authenticated mutations).
 //

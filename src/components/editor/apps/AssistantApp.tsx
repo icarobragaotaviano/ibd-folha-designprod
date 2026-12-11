@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 // ─────────────────────────────────────────────────────────────
@@ -776,7 +777,7 @@ export function AssistantApp({ onClose }: AppPanelProps) {
 
   return (
     <div className="flex flex-col h-full">
-      <AppHeader icon={Sparkles} title="Canvix agent" onClose={onClose} />
+      <AppHeader icon={Sparkles} title="DesignProd agent" onClose={onClose} />
 
       {aiLoaded && !aiConfigured && (
         <div data-testid="agent-no-provider" className="mx-3 mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-[12px] text-amber-200">
@@ -790,8 +791,8 @@ export function AssistantApp({ onClose }: AppPanelProps) {
       <div ref={scrollRef} className="flex-1 overflow-y-auto min-h-0 space-y-3 pr-0.5 px-3 py-3" data-testid="agent-thread">
         {turns.length === 0 && !busy && (
           <div className="pt-6 text-center">
-            <div className="mx-auto mb-3 w-11 h-11 rounded-2xl bg-[#7630D7]/15 flex items-center justify-center">
-              <Bot size={20} className="text-[#a78bfa]" />
+            <div className="mx-auto mb-3 w-11 h-11 rounded-2xl bg-[#f0c419]/15 flex items-center justify-center">
+              <Bot size={20} className="text-[#f0c419]" />
             </div>
             <p className="text-[13px] font-bold text-white/90">Your design agent</p>
             <p className="text-[11px] text-white/40 mt-1 max-w-[240px] mx-auto">

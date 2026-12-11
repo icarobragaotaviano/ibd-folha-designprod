@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for traffic + activity recording (v0.16 A1): day
 // bucketing, route-name parsing, the opt-out flag and the
 // fire-and-forget contract, against a mocked db.

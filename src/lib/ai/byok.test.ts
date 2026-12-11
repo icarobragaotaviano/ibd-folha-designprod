@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the BYOK module (v0.23): validators, slot picking,
 // masked listing — all against a mocked db, same pattern as
 // admin/config.test.ts.

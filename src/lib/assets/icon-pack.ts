@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Canvix offline icon pack (v0.17 Wave 2) — 562 stroke icons
 // extracted from the ISC-licensed lucide-react ${LUCIDE_VERSION}set at build

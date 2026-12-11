@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the v0.23 BYOK integration in the provider layer:
 // resolveSlotForUser puts the user's saved providers ahead of every
 // instance-wide layer, and anonymous callers resolve unchanged.

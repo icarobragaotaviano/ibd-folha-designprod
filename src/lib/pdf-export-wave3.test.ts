@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { describe, expect, it, vi } from 'vitest'
 import type { PageData, AnyElement } from '@/lib/types'
 import { exportDesignToPdf } from '@/lib/pdf-export'

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Korean (한국어) — editor surfaces.
 // Keys are the English source strings, verbatim. `npm run i18n:check`
 // lists source strings missing here and entries the code no longer uses.

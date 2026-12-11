@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { describe, expect, it, vi } from 'vitest'
 import { PluginBroker, PANEL_ACTION_TYPES, RPC_RATE_CALLS, NOTIFY_TEXT_MAX, type BrokerHost, type BrokerInstall, type PostableWindow } from './broker'
 import { PluginStorage, type StorageLike } from './plugin-storage'

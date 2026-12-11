@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // JSON-RPC 2.0 protocol conformance tests for the MCP server core.
 // Regression suite for the v0.6.1 fix: tools/list used to answer with
 // id: null instead of echoing the request id (spec violation that

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Agent protocol (v0.28) — the wire contract between the agent
 // route (SSE producer), the loop, and the client panel.

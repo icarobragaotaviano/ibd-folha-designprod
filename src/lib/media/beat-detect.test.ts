@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // beat-detect tests — synthetic signals with KNOWN tempi, so the DSP is
 // verified without any audio fixture (pure Float32Array in, numbers out).
 import { describe, expect, it } from 'vitest'

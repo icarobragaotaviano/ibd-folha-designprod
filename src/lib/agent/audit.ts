@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * v0.29.3 QUALITY AUDIT — local design heuristics the agent runs on its
  * own canvas before accepting completion. No model calls, no vision:

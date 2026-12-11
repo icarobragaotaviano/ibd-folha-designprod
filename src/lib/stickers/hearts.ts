@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import type { StickerPack } from './index'
 
 // Hearts — the universal accent set. Each heart is the same hero

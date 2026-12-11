@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the v0.14 (D1) finalize path: sha256 dedupe within
 // the SAME attribution + keepInLibrary stamping.
 //

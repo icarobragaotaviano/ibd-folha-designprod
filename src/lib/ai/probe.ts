@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Per-slot provider probing (v0.16.3 A3) — the machinery behind
 // the AI & models page's per-slot "Test" buttons.

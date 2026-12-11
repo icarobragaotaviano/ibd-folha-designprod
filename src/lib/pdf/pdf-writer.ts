@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // PDF writer (v0.15 R4) — a minimal, dependency-free PDF 1.4
 // object model + classic xref-table serializer.

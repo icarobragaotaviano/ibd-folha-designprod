@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for claimAnonMedia (v0.14 D1): anonymous uploads follow
 // the account on login/register. Scoping must be exact — ownerId IS
 // NULL (never re-claim another account's rows) AND anonKey = this

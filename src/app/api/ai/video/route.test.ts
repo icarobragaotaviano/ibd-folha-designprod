@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Wave 4 — /api/ai/video status normalizer tests.
 import { describe, expect, it } from 'vitest'
 import { normalizeVideoStatus } from '@/app/api/ai/video/route'

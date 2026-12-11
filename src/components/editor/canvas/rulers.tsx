@@ -1,19 +1,20 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { mmToPx, pxToMm } from '@/lib/imposition/units'
 
 /**
- * Canva-style rulers: a 22px strip along the top and left edges of the canvas
- * workspace. Drag from a ruler to pull out a manual guide; the small triangles
- * track the pointer position like Canva does.
+ * IBD Studio rulers: 22px strip along the top and left edges of the canvas
+ * workspace, supporting both px (digital) and calibrated mm (print mode).
  */
 
-const RULER_BG = '#17181D'
-const RULER_BORDER = 'rgba(255,255,255,0.10)'
-const TICK_COLOR = 'rgba(255,255,255,0.38)'
-const TICK_MINOR = 'rgba(255,255,255,0.16)'
-const LABEL_COLOR = 'rgba(255,255,255,0.55)'
-const MARKER_COLOR = '#9954FF'
+const RULER_BG = '#14161a'
+const RULER_BORDER = '#2e333d'
+const TICK_COLOR = 'rgba(228,231,238,0.42)'
+const TICK_MINOR = 'rgba(228,231,238,0.16)'
+const LABEL_COLOR = '#b6bcc8'
+const MARKER_COLOR = '#f0c419'
 
 /** choose a "nice" major-tick step so ticks land 60–140 screen px apart */
 function niceStep(targetScreenPx: number): number {
@@ -34,9 +35,23 @@ interface RulersProps {
   containerH: number
   /** ruler drag began — parent runs the guide-creation gesture */
   onGuideStart: (axis: 'x' | 'y', pagePos: number) => void
+  unit?: 'px' | 'mm'
+  dpi?: 150 | 300
+  bleedMm?: number
 }
 
-export function Rulers({ width, height, zoom, pan, containerW, containerH, onGuideStart }: RulersProps) {
+export function Rulers({
+  width,
+  height,
+  zoom,
+  pan,
+  containerW,
+  containerH,
+  onGuideStart,
+  unit = 'px',
+  dpi = 300,
+  bleedMm = 0,
+}: RulersProps) {
   const topRef = useRef<HTMLCanvasElement>(null)
   const leftRef = useRef<HTMLCanvasElement>(null)
   const topMarkerRef = useRef<HTMLDivElement>(null)
@@ -97,18 +112,23 @@ export function Rulers({ width, height, zoom, pan, containerW, containerH, onGui
       }
       ctx.stroke()
 
-      // ticks
-      const step = niceStep(72 / zoom)
+      // ticks — in px or calibrated mm (with 0 aligned to the trim line)
+      const isMm = unit === 'mm'
+      const pxPerUnit = isMm ? dpi / 25.4 : 1
+      const bleedPx = isMm ? mmToPx(bleedMm, dpi) : 0
+      const step = niceStep(64 / (zoom * pxPerUnit))
       const minor = step / 5
-      const pageOrigin = horizontal ? pan.x : pan.y
-      const first = Math.ceil((-pageOrigin / zoom) / step) * step
-      const last = ((size - pageOrigin) / zoom)
+      const pageOrigin = (horizontal ? pan.x : pan.y) + bleedPx * zoom
+      const startUnit = Math.floor(-pageOrigin / (zoom * pxPerUnit) / minor) * minor
+      const endUnit = isMm
+        ? pxToMm((size - pageOrigin) / zoom, dpi)
+        : (size - pageOrigin) / zoom
 
       // minor ticks
       ctx.strokeStyle = TICK_MINOR
       ctx.beginPath()
-      for (let p = Math.ceil((-pageOrigin / zoom) / minor) * minor; p <= last; p += minor) {
-        const s = pageOrigin + p * zoom
+      for (let u = startUnit; u <= endUnit; u += minor) {
+        const s = pageOrigin + u * pxPerUnit * zoom
         if (horizontal) {
           ctx.moveTo(Math.round(s) + 0.5, thick - 4)
           ctx.lineTo(Math.round(s) + 0.5, thick)
@@ -122,11 +142,12 @@ export function Rulers({ width, height, zoom, pan, containerW, containerH, onGui
       // major ticks + labels
       ctx.strokeStyle = TICK_COLOR
       ctx.fillStyle = LABEL_COLOR
-      ctx.font = '9px Inter, system-ui, sans-serif'
+      ctx.font = '9px "Space Mono", ui-monospace, monospace'
       ctx.textBaseline = 'top'
       ctx.beginPath()
-      for (let p = first; p <= last; p += step) {
-        const s = pageOrigin + p * zoom
+      const firstMajor = Math.ceil(-pageOrigin / (zoom * pxPerUnit) / step) * step
+      for (let u = firstMajor; u <= endUnit; u += step) {
+        const s = pageOrigin + u * pxPerUnit * zoom
         if (s < -20 || s > size + 20) continue
         if (horizontal) {
           ctx.moveTo(Math.round(s) + 0.5, 6)
@@ -137,10 +158,10 @@ export function Rulers({ width, height, zoom, pan, containerW, containerH, onGui
         }
       }
       ctx.stroke()
-      for (let p = first; p <= last; p += step) {
-        const s = pageOrigin + p * zoom
+      for (let u = firstMajor; u <= endUnit; u += step) {
+        const s = pageOrigin + u * pxPerUnit * zoom
         if (s < 14 || s > size - 14) continue
-        const label = String(Math.round(p))
+        const label = String(Math.round(u))
         if (horizontal) {
           ctx.fillText(label, s + 3, 3)
         } else {
@@ -154,7 +175,7 @@ export function Rulers({ width, height, zoom, pan, containerW, containerH, onGui
 
     draw(topRef.current, containerW, true)
     draw(leftRef.current, containerH, false)
-  }, [width, height, zoom, pan, containerW, containerH])
+  }, [width, height, zoom, pan, containerW, containerH, unit, dpi, bleedMm])
 
   // ── pointer-follow markers (little canva triangles) ─────────
   useEffect(() => {
@@ -204,9 +225,12 @@ export function Rulers({ width, height, zoom, pan, containerW, containerH, onGui
     <div className="absolute inset-0 z-20 pointer-events-none" aria-hidden={false}>
       {/* corner */}
       <div
-        className="absolute top-0 left-0 pointer-events-auto"
+        className="absolute top-0 left-0 pointer-events-auto flex items-center justify-center font-mono text-[8px] font-bold text-[#8890a0]"
         style={{ width: 22, height: 22, background: RULER_BG, borderRight: `1px solid ${RULER_BORDER}`, borderBottom: `1px solid ${RULER_BORDER}` }}
-      />
+        title={unit === 'mm' ? 'Unidade: milímetros (mm)' : 'Unidade: pixels (px)'}
+      >
+        {unit}
+      </div>
       {/* top ruler — pulls horizontal guides */}
       <canvas
         ref={topRef}

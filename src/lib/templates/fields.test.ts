@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for template fields (v0.17 Wave 2) — substitution purity,
 // marker scanning, CSV parsing and row mapping.
 

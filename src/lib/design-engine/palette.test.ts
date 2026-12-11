@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // design-engine/palette.ts — role expansion with WCAG at assignment time.
 import { describe, expect, it } from 'vitest'
 import { expandPalette, mixHex, onColor } from './palette'

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * v0.35 (M1) — touch-gesture decision constants and pure helpers.
  *

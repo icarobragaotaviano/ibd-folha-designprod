@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -36,10 +37,11 @@ import {
 } from '@/lib/rich-text'
 import type { TextSpan } from '@/lib/types'
 import { Bold, Check, Italic, Link2, Strikethrough, Underline, X } from 'lucide-react'
+import { mmToPx } from '@/lib/imposition/units'
 
-/** canva-measured tokens */
-const GUIDE_COLOR = '#9954FF' // rgb(153,84,255) — measured 2026-09-03
-const SELECTION_COLOR = '#7630D7' // rgb(118,48,215) — measured
+/** IBD studio selection & guide tokens */
+const GUIDE_COLOR = '#68a8e8'
+const SELECTION_COLOR = '#f0c419'
 
 export default function CanvasStage() {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -78,6 +80,8 @@ export default function CanvasStage() {
   const collaborators = useEditorStore((s) => s.collaborators)
   // v0.5: comments mode
   const commentsOpen = useEditorStore((s) => s.commentsOpen)
+  // F2: physical mm print mode
+  const printSpec = useEditorStore((s) => s.printSpec)
 
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 })
   const [pan, setPan] = useState({ x: 0, y: 0 })
@@ -971,14 +975,58 @@ export default function CanvasStage() {
           <Layer ref={layerRef}>
             <Rect x={pan.x} y={pan.y} width={pw * zoom} height={ph * zoom} {...bgProps} name="page-bg" />
             <Group x={pan.x} y={pan.y} scaleX={zoom} scaleY={zoom}>
-              {/* v0.18 (Wave 3): grid overlay — under the elements, never
-                  exported. v0.31.4 (issue #128): the named group lets
-                  captureStage() hide the grid for thumbnails/raster
-                  exports instead of baking it into them */}
+              {/* v0.18 (Wave 3): grid overlay + F2 print guides — under the elements, never
+                  exported. captureStage() hides the named 'grid' group. */}
               <Group name="grid" listening={false}>
                 {gridLines.map((l, i) => (
                   <Line key={i} points={[l.x1, l.y1, l.x2, l.y2]} stroke="#B3B6C4" strokeWidth={1 / zoom} listening={false} perfectDrawEnabled={false} />
                 ))}
+                {printSpec.enabled && printSpec.showPrintGuides && (() => {
+                  const bleedPx = mmToPx(printSpec.bleedMm, printSpec.dpi)
+                  const safePx = mmToPx(printSpec.safeMarginMm, printSpec.dpi)
+                  const trimW = Math.max(10, pw - bleedPx * 2)
+                  const trimH = Math.max(10, ph - bleedPx * 2)
+                  const safeW = Math.max(10, trimW - safePx * 2)
+                  const safeH = Math.max(10, trimH - safePx * 2)
+                  return (
+                    <>
+                      {/* bleed outer line */}
+                      {bleedPx > 0 && (
+                        <Rect
+                          x={0}
+                          y={0}
+                          width={pw}
+                          height={ph}
+                          stroke="#f29ca6"
+                          strokeWidth={1.1 / zoom}
+                          dash={[6 / zoom, 4 / zoom]}
+                          listening={false}
+                        />
+                      )}
+                      {/* trim / cut line */}
+                      <Rect
+                        x={bleedPx}
+                        y={bleedPx}
+                        width={trimW}
+                        height={trimH}
+                        stroke="#f0c419"
+                        strokeWidth={1.3 / zoom}
+                        listening={false}
+                      />
+                      {/* inner safe zone */}
+                      <Rect
+                        x={bleedPx + safePx}
+                        y={bleedPx + safePx}
+                        width={safeW}
+                        height={safeH}
+                        stroke="#68a8e8"
+                        strokeWidth={1 / zoom}
+                        dash={[4 / zoom, 4 / zoom]}
+                        listening={false}
+                      />
+                    </>
+                  )
+                })()}
               </Group>
               {page.elements.map((el) => (
                 <ElementNode
@@ -1094,14 +1142,14 @@ export default function CanvasStage() {
                     listening={false}
                   />
                 ))}
-              {/* marquee selection rect (canva: #7630D7 border, translucent fill) */}
+              {/* marquee selection rect (IBD yellow border, translucent fill) */}
               {marquee && (
                 <Rect
                   x={Math.min(marquee.x0, marquee.x1)}
                   y={Math.min(marquee.y0, marquee.y1)}
                   width={Math.abs(marquee.x1 - marquee.x0)}
                   height={Math.abs(marquee.y1 - marquee.y0)}
-                  fill="rgba(118,48,215,0.08)"
+                  fill="rgba(240,196,25,0.10)"
                   stroke={SELECTION_COLOR}
                   strokeWidth={1.5 / zoom}
                   dash={[4 / zoom, 3 / zoom]}
@@ -1143,7 +1191,27 @@ export default function CanvasStage() {
           containerW={containerSize.w}
           containerH={containerSize.h}
           onGuideStart={beginGuideFromRuler}
+          unit={printSpec.enabled ? 'mm' : 'px'}
+          dpi={printSpec.dpi}
+          bleedMm={printSpec.enabled ? printSpec.bleedMm : 0}
         />
+      )}
+
+      {/* F2: print-mode HUD pill */}
+      {printSpec.enabled && (
+        <div
+          className="pointer-events-none absolute top-7 right-3 z-20 rounded-md border border-[#3a404d] bg-[#20232a]/95 px-2.5 py-1 font-mono text-[11px] text-[#e4e7ee] shadow-md flex items-center gap-2"
+          data-testid="print-hud"
+        >
+          <span className="h-2 w-2 rounded-full bg-[#f0c419]" />
+          <span>
+            {printSpec.trimWidthMm}×{printSpec.trimHeightMm} mm
+          </span>
+          <span className="text-[#8890a0]">·</span>
+          <span className="text-[#f29ca6]">Sangria {printSpec.bleedMm} mm</span>
+          <span className="text-[#8890a0]">·</span>
+          <span className="text-[#68a8e8]">{printSpec.dpi} DPI</span>
+        </div>
       )}
 
       {/* canva-style right-click context menu */}

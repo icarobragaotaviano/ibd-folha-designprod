@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { cookies } from 'next/headers'
 import { getSessionUserFromToken, SESSION_COOKIE } from '@/lib/auth/session'
 import { isAdminUser } from '@/lib/admin/guard'

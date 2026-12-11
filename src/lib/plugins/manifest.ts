@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Plugin manifest — types + the install-time validator
 // (research/PLUGIN-SYSTEM.md §4.1).

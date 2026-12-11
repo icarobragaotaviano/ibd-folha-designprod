@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Regression spec for the release-image pipeline's tag & promotion
 // rules (PR #101 review finding 9). The rules themselves live in
 // scripts/release-tags.sh — one authority, sourced by the workflow —

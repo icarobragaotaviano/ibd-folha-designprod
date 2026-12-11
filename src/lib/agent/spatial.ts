@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * v0.32.7 · TRUE 2D SPATIAL INTELLIGENCE — the canvas map, grown up.
  *

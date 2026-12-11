@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for per-slot provider probing (v0.16.3 A3) — the
 // classification that turns a provider's answer into the verdict the
 // admin acts on. The production incident this encodes: NVIDIA NIM

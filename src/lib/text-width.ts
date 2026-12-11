@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Canvix v0.31.2 (issue #88, rough edge 3) — script-aware text
 // width estimation for the font-less measures.

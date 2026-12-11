@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Plugin semver — the hand-rolled range matcher for plugin
 // `engines.canvix` (research/PLUGIN-SYSTEM.md §4.1).

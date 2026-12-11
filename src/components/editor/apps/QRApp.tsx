@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { useState } from 'react'
@@ -9,7 +10,7 @@ import { AppHeader, type AppPanelProps } from './registry'
 import { toast } from '@/hooks/use-toast'
 
 export function QRApp({ onClose }: AppPanelProps) {
-  const [text, setText] = useState('https://github.com/mir-ashiq/canvix')
+  const [text, setText] = useState('https://github.com/icarobragaotaviano/ibd-folha-designprod')
   const [size, setSize] = useState(320)
   const [dark, setDark] = useState('#1F2226')
   const [preview, setPreview] = useState<string | null>(null)

@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { describe, expect, it, beforeEach, afterEach } from 'vitest'
 import { getImageToolsEngine, setImageToolsEngine, IMAGE_TOOL_ENGINES } from './image-tools-engine'
 

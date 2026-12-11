@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { describe, expect, it } from 'vitest'
 import { pluginServeCsp } from '@/lib/security/plugin-csp'
 import { checkCloneSafe } from './data-caps'

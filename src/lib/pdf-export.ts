@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Vector-text PDF export (v0.15 R4) — the orchestrator.
 //
@@ -91,7 +92,7 @@ export async function exportDesignToPdf(opts: PdfExportOptions): Promise<PdfExpo
   // 4. catalog + info
   const catalog = pdf.addObject(`<< /Type /Catalog /Pages ${pdf.ref(pagesTree)} >>`)
   const info = pdf.addObject(
-    `<< /Producer (Canvix) /Title ${pdfTextString(opts.title ?? 'Canvix design')} >>`,
+    `<< /Producer (Folha DesignProd) /Title ${pdfTextString(opts.title ?? 'Folha DesignProd')} >>`,
   )
 
   opts.onProgress?.(0.95, 'Writing PDF…')

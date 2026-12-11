@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Route tests for the v0.15 R6 stock-video API. No network, no

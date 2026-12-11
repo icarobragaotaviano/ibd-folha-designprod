@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 /**
  * Collaboration wire protocol (v0.5) — shared by server routes and client.
  *

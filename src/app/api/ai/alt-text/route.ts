@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { NextRequest, NextResponse } from 'next/server'
 import { withProvider, DEFAULT_VISION_MODEL } from '@/lib/ai/provider'
 import { visionChatWithRetry } from '@/lib/ai/vision-retry'

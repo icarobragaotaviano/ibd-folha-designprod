@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 // Logs view (v0.16.3 A3) — the "why did the AI feature fail" page.

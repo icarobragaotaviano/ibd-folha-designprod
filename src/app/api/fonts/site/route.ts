@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { NextRequest, NextResponse } from 'next/server'
 import { withLogging } from '@/lib/observability'
 import { getSiteFonts } from '@/lib/fonts/site-fonts'

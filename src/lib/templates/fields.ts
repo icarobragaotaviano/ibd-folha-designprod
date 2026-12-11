@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Canvix template fields (v0.17 Wave 2) — the "smart template"
 // engine. Templates may declare fields; text elements carry

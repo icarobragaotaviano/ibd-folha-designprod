@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // CSRF protection (v0.9.1) — same-origin enforcement for every
 // cookie-authenticated mutating API route.

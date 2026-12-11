@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // design-engine/compile.ts — the compile proof.
 //
 // Case 1 is the v0.29.3 failed production run (harness.test.ts line

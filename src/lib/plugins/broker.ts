@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Plugin RPC broker — the host-side runtime half of the plugin
 // system (research PLUGIN-SYSTEM.md §4.3, P3).

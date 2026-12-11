@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Per-IP rate limits + SSE connection caps (v0.12.3, roadmap H5 —
 // research/V0118-ROADMAP-RESEARCH.md §5.1).

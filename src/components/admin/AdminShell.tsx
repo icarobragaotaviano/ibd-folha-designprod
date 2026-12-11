@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { usePathname } from 'next/navigation'
@@ -47,7 +48,7 @@ export function AdminShell({
             href="/"
             className="inline-flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-sm font-medium text-card-foreground transition-colors hover:bg-muted"
           >
-            <ArrowLeft size={15} /> Back to Canvix
+            <ArrowLeft size={15} /> Back to Folha DesignProd
           </Link>
         </header>
 

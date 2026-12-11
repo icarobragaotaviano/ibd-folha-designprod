@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for POST /api/designs/[id]/move (v0.14, D6).
 //
 // Invariants under test:

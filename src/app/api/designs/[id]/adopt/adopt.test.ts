@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for per-design adoption (v0.9.1) — the deliberate,
 // single-design claim path.
 //

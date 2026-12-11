@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Disk fetcher for bundled plugins (P5) — the server half of
 // firstparty.ts. Imported ONLY by the install route (and its

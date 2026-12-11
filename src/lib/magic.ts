@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // ─────────────────────────────────────────────────────────────
 // Canvix "Magic" engine — pure functions for Magic Resize
 // (Canva Magic Switch: resize one design into many channels)

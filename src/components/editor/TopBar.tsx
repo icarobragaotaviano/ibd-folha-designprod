@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 'use client'
 
 import { useState } from 'react'
@@ -150,7 +151,7 @@ export function TopBar({ onSave, onShortcuts }: { onSave: () => Promise<void>; o
             Keyboard shortcuts
           </DropdownMenuItem>
           <DropdownMenuItem className="gap-2" asChild>
-            <a href="https://github.com/mir-ashiq/canvix" target="_blank" rel="noreferrer">
+            <a href="https://github.com/icarobragaotaviano/ibd-folha-designprod" target="_blank" rel="noreferrer">
               <Github size={15} /> GitHub repository
             </a>
           </DropdownMenuItem>
@@ -220,7 +221,7 @@ export function TopBar({ onSave, onShortcuts }: { onSave: () => Promise<void>; o
         <Button variant="ghost" size="icon" className={cn('relative rounded-lg hover:bg-white/15 hover:text-white', commentsOpen ? 'text-white bg-white/15' : 'text-white')} onClick={() => { toggleComments(); if (!commentsOpen && designId) markAllCommentsRead(designId) }} aria-label="Comments" title="Comments">
           <MessageCircle size={17} className={cn(commentsOpen && 'fill-white/20')} />
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#FF5C8A] text-white text-[9px] font-bold flex items-center justify-center">
+            <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#f0c419] text-[#16181d] text-[9px] font-bold flex items-center justify-center">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}

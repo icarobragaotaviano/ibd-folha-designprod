@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { presenceKey } from '@/lib/collab/presence-diff'

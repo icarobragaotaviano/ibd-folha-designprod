@@ -1,3 +1,4 @@
+// Baseado em Canvix (MIT) — ver THIRD_PARTY_NOTICES.md
 // Unit tests for the Iconify proxy (v0.17 Wave 2) — validation and
 // passthrough behaviour with a stubbed fetch, following the
 // stock-photo/stock-video route test conventions.
